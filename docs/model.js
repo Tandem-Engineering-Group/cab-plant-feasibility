@@ -182,6 +182,24 @@
       bufferDays: d.bufWk * 5
     };
 
+    // ---- site (acres) — single source for site-plan + site-selection ----
+    var depthFt   = 420;                                         // building bay depth
+    var widthFt   = totalArea / depthFt;
+    var acBldg    = area.acres;
+    var acInYard  = Math.max(1.5, (ctrOnHand * 700) / 43560);    // container yard + drayage court
+    var acOutYard = Math.max(0.8, (daily * 0.5 * 350) / 43560);  // finished-cab carrier staging
+    var stalls    = Math.round(Math.max(120, hcDirect / d.shifts + (hcTotal - hcDirect) + 40));
+    var acPark    = (stalls * 350) / 43560;
+    var acStorm   = Math.max(1.5, acBldg * 0.18);                // detention placeholder
+    var acExp     = acBldg * 0.30;                               // future-bay reserve
+    var acSite    = acBldg + acInYard + acOutYard + acPark + acStorm + acExp;
+    var site = {
+      depthFt:depthFt, widthFt:widthFt,
+      dims: Math.round(widthFt) + " × " + depthFt + " ft",
+      acBldg:acBldg, inYard:acInYard, outYard:acOutYard,
+      stalls:stalls, park:acPark, storm:acStorm, expansion:acExp, total:acSite
+    };
+
     // ---- flow zones (for the simulation) ----
     var zones = [
       { id:"recv",  name:"Receiving & Storage", kind:"buffer",  detail: Math.round(ctrOnHand) + " ctr on hand" },
@@ -200,7 +218,7 @@
              equipTotal:equipTotal*1e6, program:program },
       equip:equip, equipSub:equipSub, equipLabel:EQUIP_LABEL, equipTotal:equipTotal,
       heads:heads, hcTotal:hcTotal, hcDirect:hcDirect, hcIndirect:hcTotal - hcDirect,
-      log:log, zones:zones
+      log:log, site:site, zones:zones
     };
   }
 

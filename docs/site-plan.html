@@ -27,6 +27,7 @@
     <a href="index.html">Overview</a>
     <a href="whitepaper.html">Sizing</a>
     <a href="equipment.html">Equipment</a>
+    <a href="site-selection.html">Location</a>
     <a href="site-plan.html" class="active">Site Plan</a>
     <a href="simulation.html">Simulation</a>
   </div>
@@ -102,21 +103,12 @@ function build(){
   const m=MODEL.compute(read());
   SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
 
-  // building geometry (ft)
-  const depthFt=420;
-  const widthFt=m.area.total/depthFt;
-  const dims = Math.round(widthFt)+' × '+depthFt+' ft';
-
-  // site zone acres
-  const acBldg=m.area.total/43560;
-  const ctrOH=m.log.ctrOnHand;
-  const acInYard=Math.max(1.5,(ctrOH*700)/43560);       // container storage + drayage court
-  const acOutYard=Math.max(0.8,(m.log.daily*0.5*350)/43560);
-  const stalls=Math.round(Math.max(120, m.hcDirect/m.d.shifts + m.hcIndirect + 40));
-  const acPark=(stalls*350)/43560;
-  const acStorm=Math.max(1.5, acBldg*0.18);
-  const acExp=acBldg*0.30;
-  const acSite=acBldg+acInYard+acOutYard+acPark+acStorm+acExp;
+  // building geometry + site zone acres — all from the model (single source of truth)
+  const s=m.site;
+  const depthFt=s.depthFt, widthFt=s.widthFt, dims=s.dims;
+  const acBldg=s.acBldg, ctrOH=m.log.ctrOnHand;
+  const acInYard=s.inYard, acOutYard=s.outYard;
+  const stalls=s.stalls, acPark=s.park, acStorm=s.storm, acExp=s.expansion, acSite=s.total;
 
   $('k-bldg').textContent=acBldg.toFixed(1);
   $('k-site').textContent=acSite.toFixed(0);

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Selection — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:6px 0 22px}
+  @media(max-width:760px){.opts{grid-template-columns:1fr}}
+  .opt{border:1px solid var(--rule-strong);border-radius:8px;background:#fff;padding:14px 16px;
+    box-shadow:var(--shadow);position:relative}
+  .opt .rank{position:absolute;top:14px;right:14px;font-family:ui-monospace,monospace;font-size:11px;
+    color:var(--steel);font-weight:700}
+  .opt h3{margin:0 0 2px;font-size:16px;letter-spacing:-.01em}
+  .opt .tag{font-family:ui-monospace,monospace;font-size:11px;color:var(--ink-soft);
+    text-transform:uppercase;letter-spacing:.06em}
+  .opt .blurb{font-size:12.5px;color:var(--ink-soft);margin:8px 0 10px;line-height:1.5}
+  .opt .scorebar{display:flex;align-items:center;gap:8px;font-family:ui-monospace,monospace;font-size:12px}
+  .opt .track{flex:1;height:8px;background:var(--chip);border-radius:5px;overflow:hidden}
+  .opt .fill{height:100%;background:var(--steel)}
+  .matrix-wrap{overflow-x:auto}
+  table.matrix{min-width:640px}
+  .cell{display:flex;align-items:center;gap:7px;justify-content:flex-end}
+  .cell .bar{width:34px;height:7px;background:var(--chip);border-radius:4px;overflow:hidden}
+  .cell .bar i{display:block;height:100%;background:var(--steel-2)}
+  .wt{font-family:ui-monospace,monospace;font-size:11px;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="site-selection.html" class="active">Location</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">SITE SCREENING · MICHIGAN · NOT FOR CONSTRUCTION</div>
+    <h1>Site selection — Michigan</h1>
+    <p class="sub">Where in Michigan this plant could land. The requirements on the left come straight
+      from the model; the candidates on the right are screened against them. This is a planning-grade
+      <i>regional</i> screen — not a recommendation on any specific parcel, and not a substitute for a
+      real site study.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+      <div style="padding:0 16px 16px;font-size:11px;color:var(--ink-soft)" class="mono">
+        Requirements recompute from the shared model; candidate scores are fixed qualitative judgments.
+      </div>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Site needed</div><div class="n"><span id="k-site">—</span><small> ac</small></div></div>
+        <div class="kpi"><div class="k">Building pad</div><div class="n" id="k-dims" style="font-size:18px">—</div></div>
+        <div class="kpi"><div class="k">Inbound docks</div><div class="n"><span id="k-dock">—</span><small> doors</small></div></div>
+        <div class="kpi"><div class="k">Labor pool</div><div class="n"><span id="k-hc">—</span><small> jobs</small></div></div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">A.</span> What the plant needs from a site</h2>
+        <table>
+          <thead><tr><th>Requirement</th><th class="num">From the model</th><th>Why it drives siting</th></tr></thead>
+          <tbody id="req-body"></tbody>
+        </table>
+        <p class="note">Because the BIW kits are <b>imported by ocean freight</b>, inbound logistics — a port
+          or a strong rail-intermodal link — is the single biggest siting lever. Paint is the dominant
+          utility load; pretreatment / e-coat is the dominant water and wastewater driver.</p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">B.</span> Candidate locations</h2>
+        <div class="opts" id="opts"></div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">C.</span> Screening matrix</h2>
+        <p class="lead">Each candidate scored 1–5 per weighted criterion. Weighted total is a 0–100 screen
+          to rank candidates for a closer look — not a final score.</p>
+        <div class="matrix-wrap">
+          <table class="matrix">
+            <thead><tr><th>Criterion</th><th class="num">Wt</th><th class="num" id="mh-0"></th>
+              <th class="num" id="mh-1"></th><th class="num" id="mh-2"></th><th class="num" id="mh-3"></th></tr></thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+        <p class="note" id="matrix-note"></p>
+      </div>
+
+      <div class="flag">
+        <b>The swing assumption is how the kits arrive.</b> The ranking above assumes imported BIW kits
+        reach Michigan by a mix of Great Lakes / Canadian marine and rail intermodal. If kits route
+        primarily through an East-Coast or Gulf container port and move inland by rail, the central
+        I-94 megasite option strengthens; if they route via an eastern-Canadian port, the border
+        corridors strengthen. Settle the inbound logistics strategy before weighting these for real.
+      </div>
+      <p class="disc">Regional screening only — not a site recommendation and not for construction.
+        Scores are qualitative planning-grade judgments on publicly known regional infrastructure, not
+        parcel-level facts. Before shortlisting, validate each candidate with parcel-specific land
+        availability and price, written utility-availability (power, gas, water, sanitary/industrial
+        sewer) capacity, geotechnical and environmental due diligence, rail-served confirmation, and
+        state / local incentive analysis.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · SITE SELECTION · REV A0 DRAFT · FOR REVIEW · NOT FOR CONSTRUCTION</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['bufWk','Inbound buffer','wks',v=>v]];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],bufWk:[1,6,.5]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+// ---- screening criteria (weights sum to 100) ----
+const CRITERIA=[
+  ['logistics','Inbound logistics — port / intermodal for imported kits',22],
+  ['highway',  'Interstate highway access',15],
+  ['power',    'Power & gas capacity (paint, ovens, RTO)',15],
+  ['water',    'Water & wastewater (pretreatment / e-coat)',12],
+  ['rail',     'Rail access',10],
+  ['land',     'Greenfield parcel ≥ requirement + expansion',10],
+  ['labor',    'Skilled automotive labor pool',10],
+  ['proximity','Proximity to Detroit–Windsor base & incentives',6]
+];
+// ---- candidate regions (qualitative 1–5 screen) ----
+const SITES=[
+  {name:'Monroe County / Downriver', tag:'SE Michigan · I-75',
+   blurb:'Great Lakes deep-water Port of Monroe, I-75, NS & CN rail, established DTE power and Lake Erie water, sitting inside the Detroit–Windsor auto cluster. Best inbound-logistics fit; land carries a SE-Michigan premium.',
+   s:{logistics:5,highway:5,power:4,water:5,rail:4,land:3,labor:5,proximity:5}},
+  {name:'Marshall / I-94 Corridor', tag:'Calhoun County · I-94',
+   blurb:'State-certified megasite-grade greenfield with pre-engineered rail and utility capacity and a strong incentive posture, on the central I-94 spine. Inland — imported kits arrive by rail intermodal; local labor pool is thinner.',
+   s:{logistics:3,highway:5,power:5,water:4,rail:5,land:5,labor:3,proximity:5}},
+  {name:'Saginaw Valley / Genesee', tag:'Flint–Saginaw · I-75 / I-69',
+   blurb:'Legacy GM manufacturing footprint — skilled trades, lower land cost, heavy-industrial power and rail already in the ground. Inland, so inbound kits route by rail intermodal.',
+   s:{logistics:3,highway:4,power:4,water:4,rail:4,land:4,labor:4,proximity:4}},
+  {name:'Port Huron / I-69 Trade Corridor', tag:'St. Clair County · Blue Water Bridge',
+   blurb:'Blue Water Bridge crossing and CN rail tunnel to Canada plus St. Clair River marine access on the I-94 / I-69 junction — strongest if kits route through an eastern-Canadian port.',
+   s:{logistics:4,highway:4,power:3,water:4,rail:4,land:4,labor:3,proximity:4}}
+];
+const wTot=CRITERIA.reduce((a,c)=>a+c[2],0);
+function scoreOf(site){return CRITERIA.reduce((a,c)=>a+site.s[c[0]]*c[2],0)/5;} // 0..100 (wTot=100)
+
+function render(){
+  const m=MODEL.compute(read());
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('head-line').textContent=`SITE SCREENING · MICHIGAN · ${Math.round(m.site.total)} AC · ${m.hcTotal} JOBS`;
+
+  // KPIs
+  $('k-site').textContent=Math.round(m.site.total);
+  $('k-dims').textContent=m.site.dims;
+  $('k-dock').textContent=m.log.inDocks;
+  $('k-hc').textContent=m.hcTotal;
+
+  // requirements (model-driven)
+  $('req-body').innerHTML=[
+    ['Developable land','~'+Math.round(m.site.total)+' ac','Greenfield pad + yards + parking + stormwater + a future-bay reserve.'],
+    ['Building pad',m.site.dims,'Single-level finishing line wants a large, flat, well-drained pad.'],
+    ['Inbound dock doors',m.log.inDocks+' doors','Turn ~'+m.log.inCtrDay.toFixed(1)+' import containers/day off the pipeline.'],
+    ['Truck traffic','~'+(m.log.inCtrDay+m.log.outTruckDay).toFixed(0)+' moves/day','~'+m.log.inCtrDay.toFixed(1)+' in + ~'+m.log.outTruckDay.toFixed(1)+' out — needs direct interstate access.'],
+    ['Power & gas','paint ≈ $'+MODEL.M1(m.equipSub.paint*1e6)+'M plant','Ovens, RTO and air houses make paint the dominant electrical + gas load.'],
+    ['Water & wastewater','pretreatment / e-coat','Process water plus industrial wastewater discharge capacity.'],
+    ['Labor','~'+m.hcTotal+' jobs ('+m.hcDirect+' direct)','Skilled automotive workforce within a reasonable commute shed.']
+  ].map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td>
+     <td style="color:var(--ink-soft);font-size:12.5px">${r[2]}</td></tr>`).join('');
+
+  // candidate cards (ranked)
+  const ranked=SITES.map((s,i)=>({s,i,score:scoreOf(s)})).sort((a,b)=>b.score-a.score);
+  $('opts').innerHTML=ranked.map((r,idx)=>{
+    return `<div class="opt"><div class="rank">#${idx+1} · ${r.score.toFixed(0)}/100</div>
+      <h3>${r.s.name}</h3><div class="tag">${r.s.tag}</div>
+      <div class="blurb">${r.s.blurb}</div>
+      <div class="scorebar"><span>fit</span><div class="track"><div class="fill" style="width:${r.score}%"></div></div>
+        <b>${r.score.toFixed(0)}</b></div></div>`;
+  }).join('');
+
+  // matrix headers (ranked order)
+  ranked.forEach((r,idx)=>{$('mh-'+idx).textContent=r.s.name.split(' / ')[0].split(' ')[0];});
+  $('matrix-body').innerHTML=CRITERIA.map(c=>{
+    const cells=ranked.map(r=>{const v=r.s.s[c[0]];
+      return `<td class="num"><div class="cell"><div class="bar"><i style="width:${v/5*100}%"></i></div>${v}</div></td>`;}).join('');
+    return `<tr><td>${c[1]}</td><td class="num wt">${c[2]}</td>${cells}</tr>`;
+  }).join('')
+   +`<tr class="total"><td>Weighted screen (0–100)</td><td class="num">${wTot}</td>`+
+     ranked.map(r=>`<td class="num">${r.score.toFixed(0)}</td>`).join('')+`</tr>`;
+
+  const lead=ranked[0];
+  $('matrix-note').innerHTML=`On this weighting, <b>${lead.s.name}</b> screens highest (${lead.score.toFixed(0)}/100),
+    led by inbound logistics and labor. Reweight the criteria — especially inbound logistics — once the
+    kit-import routing is settled, and several of these reorder.`;
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);render();});
+render();
+</script>
+</body>
+</html>

@@ -89,6 +89,54 @@
   var EQUIP_LABEL = { stamping:"Stamping", biw:"BIW weld & respot", paint:"Paint process",
                       trim:"Trim & final", plant:"Plant-wide" };
 
+  // ---- Freight strategy options (planning-grade assumptions) ----
+  // Inbound = how imported BIW kits reach Michigan; fit{} scores each candidate
+  // site 1-5 for that routing (keys match site-selection candidate ids).
+  // Outbound = how finished cabs ship to the OEM line. cost tier 1=$ 2=$$ 3=$$$.
+  // perMoveX = cabs per outbound move as a multiple of the truck baseline.
+  var FREIGHT = {
+    inbound: [
+      { id:"coastal-rail", name:"East / Gulf coast port → rail intermodal",
+        entry:"Savannah · Norfolk · Houston",
+        mode:"Ocean → Class-I rail → Detroit / Chicago ramp → dray",
+        transitWk:5.0, cost:2, seasonal:false,
+        note:"Highest-frequency containerized routing; proximity to a rail ramp drives the dray cost.",
+        fit:{ monroe:4, marshall:5, saginaw:4, porthuron:4 } },
+      { id:"west-rail", name:"West coast port → rail land-bridge",
+        entry:"LA / Long Beach · Prince Rupert",
+        mode:"Ocean → transcontinental rail → Midwest ramp → dray",
+        transitWk:5.5, cost:3, seasonal:false,
+        note:"Shorter trans-Pacific ocean leg but a long, costlier rail land-bridge; ramp-served sites win.",
+        fit:{ monroe:4, marshall:5, saginaw:4, porthuron:3 } },
+      { id:"canada-border", name:"Eastern-Canadian port → cross-border",
+        entry:"Montréal · Halifax",
+        mode:"Ocean → rail / truck across Windsor–Detroit or Port Huron–Sarnia",
+        transitWk:4.5, cost:2, seasonal:false,
+        note:"Competitive Atlantic transit; favors border-corridor sites and Canadian supply integration.",
+        fit:{ monroe:5, marshall:3, saginaw:4, porthuron:5 } },
+      { id:"great-lakes", name:"Great Lakes direct marine (St. Lawrence Seaway)",
+        entry:"Port of Monroe · Detroit · Cleveland",
+        mode:"Ocean → Seaway → Great Lakes port → short dray",
+        transitWk:6.0, cost:1, seasonal:true,
+        note:"Fewest dray miles and lowest line-haul cost, but the Seaway ice-closes ~Jan–Mar and container service is limited — needs a winter contingency.",
+        fit:{ monroe:5, marshall:2, saginaw:3, porthuron:4 } }
+    ],
+    outbound: [
+      { id:"otr", name:"Over-the-road truck (cab racks)", mode:"Tractor + cab-rack trailer",
+        perMoveX:1, suited:"< 500 mi to the OEM line", cost:2, jit:"Excellent",
+        note:"Baseline. Door-to-door and easy to resequence; scales with carrier capacity." },
+      { id:"rail", name:"Rail (specialized multi-cab car)", mode:"Rail car, cabs in protective racks",
+        perMoveX:2.5, suited:"> 500 mi, steady volume", cost:1, jit:"Lower",
+        note:"Cheapest per cab over distance; needs a rail spur here and a rail-served OEM dock." },
+      { id:"multimodal", name:"Multimodal (rail line-haul + dray)", mode:"Rail to a regional ramp → truck final leg",
+        perMoveX:2.5, suited:"400–1,000 mi", cost:2, jit:"Moderate",
+        note:"Balances cost and reach; adds a handling step at the ramp." },
+      { id:"dedicated", name:"Dedicated fleet / milk-run", mode:"Dedicated carrier on a fixed loop",
+        perMoveX:1, suited:"JIT / in-sequence to one OEM plant", cost:3, jit:"Best",
+        note:"Highest control for sequenced cab delivery; premium cost for guaranteed slots." }
+    ]
+  };
+
   function factor(scale, jph) {
     var r = jph / BASE_JPH;
     if (scale === "fixed")  return 1;
@@ -229,5 +277,5 @@
   var M1   = function (n){ return (n/1e6).toFixed(1); };
 
   root.MODEL = { defaults:defaults, compute:compute, DAYS:DAYS, BASE_JPH:BASE_JPH,
-                 RATE:RATE, fmt:fmt, ksf:ksf, M:M, M1:M1 };
+                 RATE:RATE, FREIGHT:FREIGHT, fmt:fmt, ksf:ksf, M:M, M1:M1 };
 })(window);

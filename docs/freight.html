@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .routes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 18px}
+  @media(max-width:760px){.routes{grid-template-columns:1fr}}
+  .route{border:1px solid var(--rule-strong);border-radius:8px;background:#fff;padding:12px 14px;
+    cursor:pointer;box-shadow:var(--shadow);text-align:left;font:inherit;position:relative}
+  .route:hover{background:#fcfbf8}
+  .route.sel{border-color:var(--steel);box-shadow:0 0 0 2px var(--steel) inset, var(--shadow)}
+  .route .rn{font-size:14px;font-weight:700;letter-spacing:-.01em;margin-bottom:2px}
+  .route .re{font-family:ui-monospace,monospace;font-size:11px;color:var(--ink-soft)}
+  .route .rmeta{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-family:ui-monospace,monospace;font-size:11px}
+  .pill{padding:1px 7px;border-radius:4px;background:var(--chip);color:var(--ink-soft)}
+  .pill.warn{background:var(--amber-soft);color:#8a5a16}
+  .table-wrap{overflow-x:auto}
+  table.fr{min-width:620px}
+  .cost{font-family:ui-monospace,monospace;letter-spacing:1px}
+  .selbox{background:#F3F6FA;border:1px solid #cdd9e6;border-radius:8px;padding:12px 14px;margin:2px 0 8px;font-size:13px}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="site-selection.html">Location</a>
+    <a href="freight.html" class="active">Freight</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">INBOUND &amp; OUTBOUND FREIGHT · NOT FOR CONSTRUCTION</div>
+    <h1>Freight strategy</h1>
+    <p class="sub">Two flows define this plant's logistics: imported BIW kits coming <i>in</i> by ocean,
+      and finished cabs going <i>out</i> to the OEM line. Quantities come from the model; the routing and
+      mode options below are planning-grade strategies to compare — the inbound choice also drives the
+      <a href="site-selection.html">location</a> screen.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Inbound</div><div class="n"><span id="k-inctr">—</span><small> ctr/day</small></div></div>
+        <div class="kpi"><div class="k">Containers on hand</div><div class="n"><span id="k-onhand">—</span></div></div>
+        <div class="kpi"><div class="k">Kits in transit</div><div class="n"><span id="k-transit">—</span></div></div>
+        <div class="kpi"><div class="k">Outbound</div><div class="n"><span id="k-outtruck">—</span><small> trk/day</small></div></div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">A.</span> Inbound — imported BIW kits</h2>
+        <p class="lead">Pick the inbound routing to compare transit, cost and seasonality. The selection
+          sets the kits-in-transit pipeline and is the swing factor in the location screen.</p>
+        <div class="routes" id="routes"></div>
+        <div class="selbox" id="selbox"></div>
+        <div class="table-wrap">
+          <table class="fr">
+            <thead><tr><th>Routing</th><th>Port of entry</th><th class="num">Transit</th>
+              <th class="num">Cost</th><th class="num">Season</th></tr></thead>
+            <tbody id="in-body"></tbody>
+          </table>
+        </div>
+        <p class="note">Transit weeks are planning-grade and set the in-transit inventory you finance.
+          Great Lakes marine is cheapest per mile but ice-closed roughly January–March, so it needs a
+          rail or coastal contingency for winter.</p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">B.</span> Outbound — finished cabs to the OEM</h2>
+        <p class="lead">At ~<span id="o-daily">—</span> cabs/day, mode depends mostly on how far the OEM
+          truck line is and how tight the sequencing has to be.</p>
+        <div class="table-wrap">
+          <table class="fr">
+            <thead><tr><th>Mode</th><th class="num">Cabs/move</th><th class="num">Moves/day</th>
+              <th>Best when</th><th class="num">Cost</th><th class="num">JIT fit</th></tr></thead>
+            <tbody id="out-body"></tbody>
+          </table>
+        </div>
+        <p class="note">Cabs/move and moves/day are derived from the model's daily build rate and the
+          truck-load baseline; rail/multimodal carry more per move but trade away delivery flexibility.</p>
+      </div>
+
+      <div class="flag">
+        <b>Inbound routing is a real decision, not a default.</b> The model assumes a coastal-port +
+        rail-intermodal baseline. A Great Lakes or eastern-Canadian routing changes both the financed
+        in-transit inventory and which Michigan site ranks best — switch the selector above and check the
+        <a href="site-selection.html">location</a> screen. Confirm the routing with a freight RFP before
+        weighting it for real.
+      </div>
+      <p class="disc">Planning-grade strategy comparison, not a freight quote and not for construction.
+        Transit times, cost tiers and per-move counts are indicative assumptions; validate with carrier /
+        forwarder RFPs, the actual port-pair and sailing schedule, customs and duty treatment, rail-ramp
+        availability, and the OEM plant location and delivery window before committing.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · FREIGHT STRATEGY · REV A0 DRAFT · FOR REVIEW · NOT FOR CONSTRUCTION</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[
+  ['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['bufWk','Inbound buffer','wks',v=>v],
+  ['kitsPerCtr','Kits per container','',v=>v],
+  ['cabsPerTruck','Cabs per outbound truck','',v=>v]
+];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],bufWk:[1,6,.5],kitsPerCtr:[4,16,1],cabsPerTruck:[4,14,1]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+const IN=MODEL.FREIGHT.inbound, OUT=MODEL.FREIGHT.outbound;
+const dollars=t=>'$'.repeat(t);
+let sel=0;   // selected inbound routing index (default = coastal-rail baseline)
+
+function render(){
+  const m=MODEL.compute(read());
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('o-daily').textContent=m.log.daily.toFixed(0);
+  $('head-line').textContent=`INBOUND & OUTBOUND FREIGHT · ${m.log.inCtrDay.toFixed(1)} CTR/DAY IN · ${m.log.outTruckDay.toFixed(1)} TRK/DAY OUT`;
+
+  const r=IN[sel];
+  const transitKits=r.transitWk*5*m.log.daily;
+  const transitCtr=transitKits/m.d.kitsPerCtr;
+
+  // KPIs (kits in transit follows the selected routing's transit time)
+  $('k-inctr').textContent=m.log.inCtrDay.toFixed(1);
+  $('k-onhand').textContent=Math.round(m.log.ctrOnHand);
+  $('k-transit').textContent=MODEL.fmt(transitKits);
+  $('k-outtruck').textContent=m.log.outTruckDay.toFixed(1);
+
+  // inbound routing selector cards
+  $('routes').innerHTML=IN.map((o,i)=>`
+    <button class="route ${i===sel?'sel':''}" data-i="${i}">
+      <div class="rn">${o.name}</div><div class="re">${o.entry}</div>
+      <div class="rmeta"><span class="pill">${o.transitWk.toFixed(1)} wk</span>
+        <span class="pill cost">${dollars(o.cost)}</span>
+        <span class="pill ${o.seasonal?'warn':''}">${o.seasonal?'seasonal':'year-round'}</span></div>
+    </button>`).join('');
+  document.querySelectorAll('.route').forEach(b=>b.addEventListener('click',()=>{sel=+b.dataset.i;render();}));
+
+  // selected-routing callout
+  $('selbox').innerHTML=`<b>${r.name}.</b> ${r.mode}. ${r.note}
+    <br>At ${r.transitWk.toFixed(1)} wk transit this finances <b>${MODEL.fmt(transitKits)} kits</b>
+    (~${Math.round(transitCtr)} containers) on the water and inland at any time.`;
+
+  // inbound comparison table
+  $('in-body').innerHTML=IN.map((o,i)=>`<tr${i===sel?' class="subt"':''}>
+    <td>${o.name}</td><td style="color:var(--ink-soft);font-size:12.5px">${o.entry}</td>
+    <td class="num">${o.transitWk.toFixed(1)} wk</td><td class="num cost">${dollars(o.cost)}</td>
+    <td class="num">${o.seasonal?'Jan–Mar risk':'year-round'}</td></tr>`).join('');
+
+  // outbound comparison table
+  const perTruck=m.d.cabsPerTruck;
+  $('out-body').innerHTML=OUT.map(o=>{
+    const cpm=Math.round(o.perMoveX*perTruck);
+    const movesDay=m.log.daily/cpm;
+    return `<tr><td>${o.name}<div style="color:var(--ink-soft);font-size:11.5px">${o.mode}</div></td>
+      <td class="num">${cpm}</td><td class="num">${movesDay.toFixed(1)}</td>
+      <td style="color:var(--ink-soft);font-size:12.5px">${o.suited}</td>
+      <td class="num cost">${dollars(o.cost)}</td><td class="num">${o.jit}</td></tr>`;}).join('');
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);sel=0;render();});
+render();
+</script>
+</body>
+</html>

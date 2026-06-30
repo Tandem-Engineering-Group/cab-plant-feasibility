@@ -35,6 +35,7 @@
     <a href="whitepaper.html">Sizing</a>
     <a href="equipment.html">Equipment</a>
     <a href="site-selection.html" class="active">Location</a>
+    <a href="freight.html">Freight</a>
     <a href="site-plan.html">Site Plan</a>
     <a href="simulation.html">Simulation</a>
   </div>
@@ -68,6 +69,12 @@
         <div class="kpi"><div class="k">Labor pool</div><div class="n"><span id="k-hc">—</span><small> jobs</small></div></div>
       </div>
 
+      <div class="block" style="margin-bottom:18px">
+        <h2><span class="num">»</span> Inbound routing assumption</h2>
+        <div id="routing" style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px"></div>
+        <p class="note" id="routing-note"></p>
+      </div>
+
       <div class="block">
         <h2><span class="num">A.</span> What the plant needs from a site</h2>
         <table>
@@ -99,11 +106,12 @@
       </div>
 
       <div class="flag">
-        <b>The swing assumption is how the kits arrive.</b> The ranking above assumes imported BIW kits
-        reach Michigan by a mix of Great Lakes / Canadian marine and rail intermodal. If kits route
-        primarily through an East-Coast or Gulf container port and move inland by rail, the central
-        I-94 megasite option strengthens; if they route via an eastern-Canadian port, the border
-        corridors strengthen. Settle the inbound logistics strategy before weighting these for real.
+        <b>The swing assumption is how the kits arrive.</b> The logistics criterion is driven by the
+        inbound-routing selector at the top of this page — a coastal-port + rail-intermodal routing
+        favors the central I-94 megasite, while Great Lakes or eastern-Canadian marine favors the
+        Downriver and border-corridor sites. Compare the routings on the
+        <a href="freight.html">freight</a> page, then settle the inbound strategy before weighting
+        these candidates for real.
       </div>
       <p class="disc">Regional screening only — not a site recommendation and not for construction.
         Scores are qualitative planning-grade judgments on publicly known regional infrastructure, not
@@ -141,22 +149,28 @@ const CRITERIA=[
   ['proximity','Proximity to Detroit–Windsor base & incentives',6]
 ];
 // ---- candidate regions (qualitative 1–5 screen) ----
+// `logistics` is NOT stored here — it comes from the selected inbound routing
+// (MODEL.FREIGHT.inbound[sel].fit[id]) so picking a routing re-ranks the sites.
 const SITES=[
-  {name:'Monroe County / Downriver', tag:'SE Michigan · I-75',
+  {id:'monroe', name:'Monroe County / Downriver', tag:'SE Michigan · I-75',
    blurb:'Great Lakes deep-water Port of Monroe, I-75, NS & CN rail, established DTE power and Lake Erie water, sitting inside the Detroit–Windsor auto cluster. Best inbound-logistics fit; land carries a SE-Michigan premium.',
-   s:{logistics:5,highway:5,power:4,water:5,rail:4,land:3,labor:5,proximity:5}},
-  {name:'Marshall / I-94 Corridor', tag:'Calhoun County · I-94',
+   s:{highway:5,power:4,water:5,rail:4,land:3,labor:5,proximity:5}},
+  {id:'marshall', name:'Marshall / I-94 Corridor', tag:'Calhoun County · I-94',
    blurb:'State-certified megasite-grade greenfield with pre-engineered rail and utility capacity and a strong incentive posture, on the central I-94 spine. Inland — imported kits arrive by rail intermodal; local labor pool is thinner.',
-   s:{logistics:3,highway:5,power:5,water:4,rail:5,land:5,labor:3,proximity:5}},
-  {name:'Saginaw Valley / Genesee', tag:'Flint–Saginaw · I-75 / I-69',
+   s:{highway:5,power:5,water:4,rail:5,land:5,labor:3,proximity:5}},
+  {id:'saginaw', name:'Saginaw Valley / Genesee', tag:'Flint–Saginaw · I-75 / I-69',
    blurb:'Legacy GM manufacturing footprint — skilled trades, lower land cost, heavy-industrial power and rail already in the ground. Inland, so inbound kits route by rail intermodal.',
-   s:{logistics:3,highway:4,power:4,water:4,rail:4,land:4,labor:4,proximity:4}},
-  {name:'Port Huron / I-69 Trade Corridor', tag:'St. Clair County · Blue Water Bridge',
+   s:{highway:4,power:4,water:4,rail:4,land:4,labor:4,proximity:4}},
+  {id:'porthuron', name:'Port Huron / I-69 Trade Corridor', tag:'St. Clair County · Blue Water Bridge',
    blurb:'Blue Water Bridge crossing and CN rail tunnel to Canada plus St. Clair River marine access on the I-94 / I-69 junction — strongest if kits route through an eastern-Canadian port.',
-   s:{logistics:4,highway:4,power:3,water:4,rail:4,land:4,labor:3,proximity:4}}
+   s:{highway:4,power:3,water:4,rail:4,land:4,labor:3,proximity:4}}
 ];
+const IN=MODEL.FREIGHT.inbound;
+const RSHORT={'coastal-rail':'Coastal + rail','west-rail':'West coast + rail','canada-border':'Canadian port','great-lakes':'Great Lakes marine'};
+let sel=0;   // selected inbound routing index
 const wTot=CRITERIA.reduce((a,c)=>a+c[2],0);
-function scoreOf(site){return CRITERIA.reduce((a,c)=>a+site.s[c[0]]*c[2],0)/5;} // 0..100 (wTot=100)
+function val(site,key){return key==='logistics'?IN[sel].fit[site.id]:site.s[key];}
+function scoreOf(site){return CRITERIA.reduce((a,c)=>a+val(site,c[0])*c[2],0)/5;} // 0..100 (wTot=100)
 
 function render(){
   const m=MODEL.compute(read());
@@ -168,6 +182,16 @@ function render(){
   $('k-dims').textContent=m.site.dims;
   $('k-dock').textContent=m.log.inDocks;
   $('k-hc').textContent=m.hcTotal;
+
+  // inbound routing selector (drives the logistics criterion → re-ranks sites)
+  $('routing').innerHTML=IN.map((o,i)=>`<button data-i="${i}" class="rchip" style="font:inherit;
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.02em;cursor:pointer;padding:7px 12px;
+    border-radius:6px;border:1px solid ${i===sel?'var(--steel)':'var(--rule-strong)'};
+    background:${i===sel?'var(--steel)':'#fff'};color:${i===sel?'#fff':'var(--ink)'}">${RSHORT[o.id]}</button>`).join('');
+  document.querySelectorAll('#routing .rchip').forEach(b=>b.addEventListener('click',()=>{sel=+b.dataset.i;render();}));
+  const rt=IN[sel];
+  $('routing-note').innerHTML=`<b>${rt.name}.</b> ${rt.mode}. ${rt.note}
+    Switch routings to see the screen reorder — see the <a href="freight.html">freight</a> page for transit and cost.`;
 
   // requirements (model-driven)
   $('req-body').innerHTML=[
@@ -194,7 +218,7 @@ function render(){
   // matrix headers (ranked order)
   ranked.forEach((r,idx)=>{$('mh-'+idx).textContent=r.s.name.split(' / ')[0].split(' ')[0];});
   $('matrix-body').innerHTML=CRITERIA.map(c=>{
-    const cells=ranked.map(r=>{const v=r.s.s[c[0]];
+    const cells=ranked.map(r=>{const v=val(r.s,c[0]);
       return `<td class="num"><div class="cell"><div class="bar"><i style="width:${v/5*100}%"></i></div>${v}</div></td>`;}).join('');
     return `<tr><td>${c[1]}</td><td class="num wt">${c[2]}</td>${cells}</tr>`;
   }).join('')
@@ -202,9 +226,9 @@ function render(){
      ranked.map(r=>`<td class="num">${r.score.toFixed(0)}</td>`).join('')+`</tr>`;
 
   const lead=ranked[0];
-  $('matrix-note').innerHTML=`On this weighting, <b>${lead.s.name}</b> screens highest (${lead.score.toFixed(0)}/100),
-    led by inbound logistics and labor. Reweight the criteria — especially inbound logistics — once the
-    kit-import routing is settled, and several of these reorder.`;
+  $('matrix-note').innerHTML=`On the <b>${RSHORT[IN[sel].id]}</b> inbound routing, <b>${lead.s.name}</b>
+    screens highest (${lead.score.toFixed(0)}/100). The logistics row above follows the routing selector,
+    so switching strategies reorders the screen — settle the routing before trusting the ranking.`;
 }
 SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
 $('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);render();});

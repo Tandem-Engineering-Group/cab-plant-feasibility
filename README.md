@@ -15,13 +15,14 @@ A single-assumption feasibility model rendered as a small static website. One fi
 so changing an assumption in one place moves the whole study. Hostable on GitHub Pages as the
 live online presentation; it's the seed for a future floor simulation as the project grows out.
 
-### The six views (`/docs`)
+### The seven views (`/docs`)
 | Page | Purpose |
 |------|---------|
 | `index.html` | Overview + live KPIs + scope statement |
 | `whitepaper.html` | Floor area, building ROM cost, headcount by shop (with methodology) |
 | `equipment.html` | Line-item process &amp; automation capital by shop (robots, presses, paint, conveyor, test) |
 | `site-selection.html` | Candidate Michigan locations screened against the model's land, logistics, power and labor requirements (planning-grade regional screen) |
+| `freight.html` | Inbound kit-routing and outbound cab-mode options (4 each) — transit, cost tier, seasonality, JIT fit; inbound choice drives the location screen |
 | `site-plan.html` | Scaled schematic block layout + site-area breakdown |
 | `simulation.html` | Inbound material quantities + animated takt-paced line flow |
 

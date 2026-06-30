@@ -5,6 +5,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# local Claude Code / preview config — not part of the published study
+.claude/
+
 # scratch
 /tmp/
 *.log

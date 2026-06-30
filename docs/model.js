@@ -25,7 +25,16 @@
     kitsPerCtr: 8,           // BIW cab kits per 40' container
     transitWk: 5.0,          // ocean + inland transit (weeks)
     cabsPerTruck: 8,         // finished cabs per outbound carrier
-    ctrPerDockDay: 6         // containers a dock door can turn per day
+    ctrPerDockDay: 6,        // containers a dock door can turn per day
+
+    // ---- operating-cost assumptions (planning-grade, for cost/build) ----
+    wage: 45,                // fully-loaded labor $/hr
+    lifeYr: 15,              // capex amortization life (yr, straight-line)
+    maintPct: 3.0,           // annual maintenance & spares, % of equipment capex
+    ohPct: 3.0,              // annual facility overhead (property/insurance/G&A), % of facility capex
+    energyPerCab: 300,       // energy & utilities $/cab (paint-dominated)
+    inboundId: "coastal-rail", // selected inbound routing (see FREIGHT)
+    outboundId: "otr"        // selected outbound mode (see FREIGHT)
   };
 
   // Building construction $/sf (2026 USD, Windsor/Detroit)
@@ -99,40 +108,40 @@
       { id:"coastal-rail", name:"East / Gulf coast port → rail intermodal",
         entry:"Savannah · Norfolk · Houston",
         mode:"Ocean → Class-I rail → Detroit / Chicago ramp → dray",
-        transitWk:5.0, cost:2, seasonal:false,
+        transitWk:5.0, cost:2, seasonal:false, usdPerCtr:5500,
         note:"Highest-frequency containerized routing; proximity to a rail ramp drives the dray cost.",
         fit:{ monroe:4, marshall:5, saginaw:4, porthuron:4 } },
       { id:"west-rail", name:"West coast port → rail land-bridge",
         entry:"LA / Long Beach · Prince Rupert",
         mode:"Ocean → transcontinental rail → Midwest ramp → dray",
-        transitWk:5.5, cost:3, seasonal:false,
+        transitWk:5.5, cost:3, seasonal:false, usdPerCtr:7000,
         note:"Shorter trans-Pacific ocean leg but a long, costlier rail land-bridge; ramp-served sites win.",
         fit:{ monroe:4, marshall:5, saginaw:4, porthuron:3 } },
       { id:"canada-border", name:"Eastern-Canadian port → cross-border",
         entry:"Montréal · Halifax",
         mode:"Ocean → rail / truck across Windsor–Detroit or Port Huron–Sarnia",
-        transitWk:4.5, cost:2, seasonal:false,
+        transitWk:4.5, cost:2, seasonal:false, usdPerCtr:5000,
         note:"Competitive Atlantic transit; favors border-corridor sites and Canadian supply integration.",
         fit:{ monroe:5, marshall:3, saginaw:4, porthuron:5 } },
       { id:"great-lakes", name:"Great Lakes direct marine (St. Lawrence Seaway)",
         entry:"Port of Monroe · Detroit · Cleveland",
         mode:"Ocean → Seaway → Great Lakes port → short dray",
-        transitWk:6.0, cost:1, seasonal:true,
+        transitWk:6.0, cost:1, seasonal:true, usdPerCtr:4000,
         note:"Fewest dray miles and lowest line-haul cost, but the Seaway ice-closes ~Jan–Mar and container service is limited — needs a winter contingency.",
         fit:{ monroe:5, marshall:2, saginaw:3, porthuron:4 } }
     ],
     outbound: [
       { id:"otr", name:"Over-the-road truck (cab racks)", mode:"Tractor + cab-rack trailer",
-        perMoveX:1, suited:"< 500 mi to the OEM line", cost:2, jit:"Excellent",
+        perMoveX:1, suited:"< 500 mi to the OEM line", cost:2, jit:"Excellent", usdPerMove:1200,
         note:"Baseline. Door-to-door and easy to resequence; scales with carrier capacity." },
       { id:"rail", name:"Rail (specialized multi-cab car)", mode:"Rail car, cabs in protective racks",
-        perMoveX:2.5, suited:"> 500 mi, steady volume", cost:1, jit:"Lower",
+        perMoveX:2.5, suited:"> 500 mi, steady volume", cost:1, jit:"Lower", usdPerMove:1800,
         note:"Cheapest per cab over distance; needs a rail spur here and a rail-served OEM dock." },
       { id:"multimodal", name:"Multimodal (rail line-haul + dray)", mode:"Rail to a regional ramp → truck final leg",
-        perMoveX:2.5, suited:"400–1,000 mi", cost:2, jit:"Moderate",
+        perMoveX:2.5, suited:"400–1,000 mi", cost:2, jit:"Moderate", usdPerMove:2000,
         note:"Balances cost and reach; adds a handling step at the ramp." },
       { id:"dedicated", name:"Dedicated fleet / milk-run", mode:"Dedicated carrier on a fixed loop",
-        perMoveX:1, suited:"JIT / in-sequence to one OEM plant", cost:3, jit:"Best",
+        perMoveX:1, suited:"JIT / in-sequence to one OEM plant", cost:3, jit:"Best", usdPerMove:1600,
         note:"Highest control for sequenced cab delivery; premium cost for guaranteed slots." }
     ]
   };
@@ -248,6 +257,63 @@
       stalls:stalls, park:acPark, storm:acStorm, expansion:acExp, total:acSite
     };
 
+    // ---- unit economics — planning-grade CONVERSION cost / cab ----
+    // (the cost TEG's plant adds; excludes pass-through purchased material/kit)
+    var inb  = FREIGHT.inbound.filter(function (o){ return o.id === d.inboundId; })[0]  || FREIGHT.inbound[0];
+    var outb = FREIGHT.outbound.filter(function (o){ return o.id === d.outboundId; })[0] || FREIGHT.outbound[0];
+    var cabsPerMove    = outb.perMoveX * d.cabsPerTruck;
+    var inboundPerCab  = inb.usdPerCtr / d.kitsPerCtr;
+    var outboundPerCab = outb.usdPerMove / cabsPerMove;
+    var laborYr = hcTotal * d.wage * 2080;            // fixed once line + shifts are set
+    var amortYr = program / d.lifeYr;                 // straight-line capex amortization
+    var maintYr = (equipTotal * 1e6) * d.maintPct / 100;
+    var ohYr    = facility * d.ohPct / 100;
+    var fixedYr = laborYr + amortYr + maintYr + ohYr;
+    var varPerCab = d.energyPerCab + inboundPerCab + outboundPerCab;   // scales with volume
+    var opYr   = fixedYr + varPerCab * d.vol;
+    var perCab = d.vol > 0 ? opYr / d.vol : 0;
+    var unit = {
+      perCab: perCab,
+      fixedPerCab: d.vol > 0 ? fixedYr / d.vol : 0,
+      varPerCab: varPerCab,
+      fixedYr: fixedYr, opYr: opYr,
+      comp: {                                         // $/cab by component
+        labor:    d.vol > 0 ? laborYr / d.vol : 0,
+        capex:    d.vol > 0 ? amortYr / d.vol : 0,
+        maint:    d.vol > 0 ? maintYr / d.vol : 0,
+        overhead: d.vol > 0 ? ohYr / d.vol : 0,
+        energy:   d.energyPerCab,
+        inbound:  inboundPerCab,
+        outbound: outboundPerCab
+      },
+      annual: { labor:laborYr, capex:amortYr, maint:maintYr, overhead:ohYr,
+                energy:d.energyPerCab * d.vol,
+                freight:(inboundPerCab + outboundPerCab) * d.vol, total:opYr },
+      inb:inb, outb:outb, cabsPerMove:cabsPerMove,
+      inboundPerCab:inboundPerCab, outboundPerCab:outboundPerCab
+    };
+
+    // ---- value-stream timing (for the VSM) ----
+    var workDayHr  = d.net * d.shifts;                // productive hr / day
+    var bufDays    = d.bufWk * 5;                     // inbound buffer (working days)
+    var fgDays     = 1;                               // finished-cab staging
+    var wipDays    = (biwStn * taktMin + 240 + trimStn * taktMin) / 60 / workDayHr;
+    var leadDays   = bufDays + wipDays + fgDays;
+    var vaHr       = d.biwC + d.paintC + d.trimC;     // touch / value-added time
+    var vsm = {
+      workDayHr: workDayHr, taktMin: taktMin,
+      stages: [
+        { id:"recv",  name:"Receive & store", kind:"inv",  days:bufDays, ct:null,    stn:null,    va:0 },
+        { id:"biw",   name:"BIW cab build",   kind:"proc", days:(biwStn*taktMin)/60/workDayHr, ct:taktMin, stn:biwStn, va:d.biwC },
+        { id:"paint", name:"Paint",           kind:"proc", days:240/60/workDayHr,     ct:taktMin, stn:null,    va:d.paintC, dwellMin:240 },
+        { id:"trim",  name:"Trim & final",    kind:"proc", days:(trimStn*taktMin)/60/workDayHr, ct:taktMin, stn:trimStn, va:d.trimC },
+        { id:"ship",  name:"Ship & stage",    kind:"inv",  days:fgDays,  ct:null,    stn:null,    va:0 }
+      ],
+      bufDays:bufDays, wipDays:wipDays, fgDays:fgDays, leadDays:leadDays,
+      vaHr:vaHr, pce: leadDays > 0 ? (vaHr / (leadDays * workDayHr)) * 100 : 0,
+      transitDays: d.transitWk * 5
+    };
+
     // ---- flow zones (for the simulation) ----
     var zones = [
       { id:"recv",  name:"Receiving & Storage", kind:"buffer",  detail: Math.round(ctrOnHand) + " ctr on hand" },
@@ -266,7 +332,7 @@
              equipTotal:equipTotal*1e6, program:program },
       equip:equip, equipSub:equipSub, equipLabel:EQUIP_LABEL, equipTotal:equipTotal,
       heads:heads, hcTotal:hcTotal, hcDirect:hcDirect, hcIndirect:hcTotal - hcDirect,
-      log:log, site:site, zones:zones
+      log:log, site:site, unit:unit, vsm:vsm, zones:zones
     };
   }
 

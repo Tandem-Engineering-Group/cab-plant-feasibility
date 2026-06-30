@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost per Build — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .stack{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--rule-strong);margin:6px 0 14px}
+  .stack span{display:block;height:100%}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:11px;color:var(--ink-soft);margin-bottom:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 6px}
+  .chip2{font:inherit;font-family:ui-monospace,monospace;font-size:11.5px;cursor:pointer;padding:6px 10px;
+    border-radius:6px;border:1px solid var(--rule-strong);background:#fff;color:var(--ink)}
+  .chip2.on{background:var(--steel);color:#fff;border-color:var(--steel)}
+  svg.curve{width:100%;height:auto;display:block}
+  .table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="cost.html" class="active">Cost</a>
+    <a href="site-selection.html">Location</a>
+    <a href="freight.html">Freight</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+    <a href="vsm.html">VSM</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">CONVERSION COST PER BUILD · NOT FOR CONSTRUCTION</div>
+    <h1>Cost per build &amp; flexibility</h1>
+    <p class="sub">The conversion cost this plant adds to each cab — labor, energy, maintenance, freight,
+      overhead and amortized capital — and how it flexes with volume and the freight options. Purchased
+      material (the imported kit + bought parts) is a pass-through and is <b>excluded</b>; this is TEG's
+      value-add, not an all-in piece price.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <div style="padding:0 16px 6px;font-size:11px;color:var(--ink-soft)" class="mono">Inbound routing</div>
+      <div class="chips" id="inchips" style="padding:0 16px"></div>
+      <div style="padding:8px 16px 6px;font-size:11px;color:var(--ink-soft)" class="mono">Outbound mode</div>
+      <div class="chips" id="outchips" style="padding:0 16px 8px"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Conversion cost</div><div class="n">$<span id="k-cab">—</span><small> /cab</small></div></div>
+        <div class="kpi"><div class="k">Fixed share</div><div class="n">$<span id="k-fix">—</span><small> /cab</small></div></div>
+        <div class="kpi"><div class="k">Variable share</div><div class="n">$<span id="k-var">—</span><small> /cab</small></div></div>
+        <div class="kpi"><div class="k">Annual operating</div><div class="n">$<span id="k-op">—</span><small> M/yr</small></div></div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">A.</span> Cost-per-cab breakdown</h2>
+        <div class="stack" id="stack"></div>
+        <div class="legend" id="legend"></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Component</th><th class="num">$/cab</th><th class="num">$M/yr</th><th class="num">Type</th></tr></thead>
+            <tbody id="cost-body"></tbody></table>
+        </div>
+        <p class="note" id="cost-note"></p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">B.</span> Flexibility — cost per cab vs. annual volume</h2>
+        <p class="lead">Fixed cost (capital amortization + the staffed crew + overhead) is committed once
+          the line and shifts are set, so the per-cab cost falls steeply as volume rises — the operating
+          leverage in this business.</p>
+        <div style="border:1px solid var(--rule-strong);border-radius:8px;background:#fff;box-shadow:var(--shadow);padding:14px">
+          <svg class="curve" id="curve" viewBox="0 0 900 340" role="img" aria-label="Cost per cab versus volume"></svg>
+        </div>
+        <p class="note" id="flex-note"></p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">C.</span> Freight option impact</h2>
+        <p class="lead">Freight is the variable cost that moves with the strategy on the
+          <a href="freight.html">freight</a> page. Per-cab effect at the current volume:</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Inbound routing</th><th class="num">$/cab inbound</th><th class="num">Total $/cab</th></tr></thead>
+            <tbody id="in-body"></tbody></table>
+        </div>
+        <div class="table-wrap" style="margin-top:14px">
+          <table><thead><tr><th>Outbound mode</th><th class="num">Cabs/move</th><th class="num">$/cab outbound</th><th class="num">Total $/cab</th></tr></thead>
+            <tbody id="out-body"></tbody></table>
+        </div>
+      </div>
+
+      <div class="flag">
+        <b>Conversion cost, not piece price.</b> This excludes purchased material — the imported BIW kit
+        and bought parts — which is the largest part of a finished cab's cost but something this study has
+        no basis to estimate yet. Add it as a separate line once an OEM BOM is available.
+      </div>
+      <p class="disc">Planning-grade unit economics, not for construction. Labor wage, energy, maintenance
+        and overhead rates, capex life and freight $ are indicative assumptions; capital is straight-line
+        amortized with no financing/return charge. Validate against a labor agreement, utility tariffs, a
+        maintenance plan, an OEM BOM and carrier RFPs before using for pricing or investment decisions.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · COST PER BUILD · REV A0 DRAFT · FOR REVIEW · NOT FOR CONSTRUCTION</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[
+  ['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['shifts','Shifts per day','',v=>v],
+  ['wage','Loaded labor','$/hr',v=>v],
+  ['lifeYr','Capex amortization','yr',v=>v],
+  ['energyPerCab','Energy','$/cab',v=>v]
+];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],shifts:[1,3,1],wage:[25,75,1],lifeYr:[8,25,1],energyPerCab:[100,700,25]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+
+const IN=MODEL.FREIGHT.inbound, OUT=MODEL.FREIGHT.outbound;
+const RSHORT={'coastal-rail':'Coastal+rail','west-rail':'West+rail','canada-border':'Canadian','great-lakes':'Great Lakes'};
+const OSHORT={'otr':'OTR truck','rail':'Rail','multimodal':'Multimodal','dedicated':'Dedicated'};
+let inSel=MODEL.defaults.inboundId, outSel=MODEL.defaults.outboundId;
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);o.inboundId=inSel;o.outboundId=outSel;return o;}
+
+const COMP=[
+  ['labor','Labor (direct + indirect)','#1F4E79','fixed'],
+  ['capex','Capital amortization','#2E6CA4','fixed'],
+  ['maint','Maintenance & spares','#6f8aa8','fixed'],
+  ['overhead','Facility overhead','#9aa3ad','fixed'],
+  ['energy','Energy & utilities','#D9892B','variable'],
+  ['inbound','Inbound freight','#caa15a','variable'],
+  ['outbound','Outbound freight','#e3c690','variable']
+];
+
+function curve(m,inp){
+  const W=900,H=340,L=64,R=20,T=18,B=46, x0=RANGE.vol[0],x1=RANGE.vol[1];
+  const pts=[];for(let v=x0;v<=x1;v+=2000){pts.push([v,MODEL.compute(Object.assign({},inp,{vol:v})).unit.perCab]);}
+  const ymax=pts[0][1]*1.05, ymin=0;
+  const sx=v=>L+(v-x0)/(x1-x0)*(W-L-R);
+  const sy=c=>T+(1-(c-ymin)/(ymax-ymin))*(H-T-B);
+  const cap=m.d.rate*m.d.shifts*MODEL.DAYS;
+  const path=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
+  let g='';
+  // axes
+  g+=`<line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="var(--rule-strong)"/>`;
+  g+=`<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="var(--rule-strong)"/>`;
+  // y gridlines
+  for(let i=0;i<=4;i++){const c=ymax*i/4, y=sy(c);
+    g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--rule)" stroke-dasharray="2 4"/>`;
+    g+=`<text x="${L-8}" y="${y+4}" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" fill="var(--ink-soft)">$${MODEL.fmt(c)}</text>`;}
+  // x ticks
+  [10000,20000,30000,40000].forEach(v=>{g+=`<text x="${sx(v)}" y="${H-B+18}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="var(--ink-soft)">${(v/1000)}k</text>`;});
+  // capacity marker
+  if(cap>=x0&&cap<=x1){g+=`<line x1="${sx(cap)}" y1="${T}" x2="${sx(cap)}" y2="${H-B}" stroke="var(--ink-soft)" stroke-dasharray="5 4"/>
+    <text x="${sx(cap)}" y="${T+12}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="var(--ink-soft)">capacity ${MODEL.fmt(cap)}</text>`;}
+  // curve
+  g+=`<path d="${path}" fill="none" stroke="var(--steel)" stroke-width="2.5"/>`;
+  // current point
+  const cx=sx(m.d.vol), cy=sy(m.unit.perCab);
+  g+=`<circle cx="${cx}" cy="${cy}" r="5" fill="var(--amber)" stroke="#fff" stroke-width="2"/>
+    <text x="${cx}" y="${cy-12}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" font-weight="700" fill="var(--ink)">$${MODEL.fmt(m.unit.perCab)}/cab</text>`;
+  $('curve').innerHTML=g;
+}
+
+function render(){
+  const inp=read(), m=MODEL.compute(inp);
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('head-line').textContent=`CONVERSION COST · $${MODEL.fmt(m.unit.perCab)}/CAB · ${MODEL.fmt(m.d.vol)} CABS/YR · ${m.util.toFixed(0)}% UTIL`;
+
+  // freight selector chips
+  $('inchips').innerHTML=IN.map(o=>`<button class="chip2 ${o.id===inSel?'on':''}" data-in="${o.id}">${RSHORT[o.id]}</button>`).join('');
+  $('outchips').innerHTML=OUT.map(o=>`<button class="chip2 ${o.id===outSel?'on':''}" data-out="${o.id}">${OSHORT[o.id]}</button>`).join('');
+  document.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{inSel=b.dataset.in;render();});
+  document.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{outSel=b.dataset.out;render();});
+
+  // KPIs
+  $('k-cab').textContent=MODEL.fmt(m.unit.perCab);
+  $('k-fix').textContent=MODEL.fmt(m.unit.fixedPerCab);
+  $('k-var').textContent=MODEL.fmt(m.unit.varPerCab);
+  $('k-op').textContent=MODEL.M(m.unit.annual.total);
+
+  // breakdown stack + legend + table
+  const tot=m.unit.perCab;
+  $('stack').innerHTML=COMP.map(c=>`<span style="width:${m.unit.comp[c[0]]/tot*100}%;background:${c[2]}" title="${c[1]}"></span>`).join('');
+  $('legend').innerHTML=COMP.map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join('');
+  $('cost-body').innerHTML=COMP.map(c=>`<tr><td>${c[1]}</td>
+      <td class="num">$${MODEL.fmt(m.unit.comp[c[0]])}</td>
+      <td class="num">$${MODEL.M1((m.unit.comp[c[0]]*m.d.vol))} M</td>
+      <td class="num" style="font-size:11px;color:var(--ink-soft)">${c[3].toUpperCase()}</td></tr>`).join('')
+    +`<tr class="total"><td>Conversion cost / cab</td><td class="num">$${MODEL.fmt(tot)}</td>
+      <td class="num">$${MODEL.M(m.unit.annual.total)} M</td><td class="num"></td></tr>`;
+  $('cost-note').innerHTML=`Fixed costs are <b>$${MODEL.fmt(m.unit.fixedPerCab)}/cab</b> at this volume
+    (${(m.unit.fixedPerCab/tot*100).toFixed(0)}%) and variable <b>$${MODEL.fmt(m.unit.varPerCab)}/cab</b>.
+    Capital is amortized straight-line over ${m.d.lifeYr} years.`;
+
+  // flexibility curve
+  curve(m,inp);
+  const cap=m.d.rate*m.d.shifts*MODEL.DAYS;
+  $('flex-note').innerHTML=`At ${MODEL.fmt(m.d.vol)} cabs/yr the line runs ${m.util.toFixed(0)}% of its
+    ${MODEL.fmt(cap)}-cab capacity. ${m.util>100?'Above 100% you would add a shift or rate — which steps fixed cost up, not down; the curve past capacity assumes the current line config held.':'Pulling volume toward capacity is the strongest single lever on cost per cab.'}`;
+
+  // freight impact tables
+  $('in-body').innerHTML=IN.map(o=>{const mm=MODEL.compute(Object.assign({},inp,{inboundId:o.id}));
+    return `<tr${o.id===inSel?' class="subt"':''}><td>${o.name}</td>
+      <td class="num">$${MODEL.fmt(mm.unit.inboundPerCab)}</td><td class="num">$${MODEL.fmt(mm.unit.perCab)}</td></tr>`;}).join('');
+  $('out-body').innerHTML=OUT.map(o=>{const mm=MODEL.compute(Object.assign({},inp,{outboundId:o.id}));
+    return `<tr${o.id===outSel?' class="subt"':''}><td>${o.name}</td>
+      <td class="num">${mm.unit.cabsPerMove}</td><td class="num">$${MODEL.fmt(mm.unit.outboundPerCab)}</td>
+      <td class="num">$${MODEL.fmt(mm.unit.perCab)}</td></tr>`;}).join('');
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);
+  inSel=MODEL.defaults.inboundId;outSel=MODEL.defaults.outboundId;render();});
+render();
+</script>
+</body>
+</html>

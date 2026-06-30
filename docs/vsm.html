@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Value-Stream Map — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .vsm-wrap{border:1px solid var(--rule-strong);border-radius:8px;background:#fff;box-shadow:var(--shadow);padding:14px;margin-bottom:22px}
+  svg.vsm{width:100%;height:auto;display:block}
+  .table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="cost.html">Cost</a>
+    <a href="site-selection.html">Location</a>
+    <a href="freight.html">Freight</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+    <a href="vsm.html" class="active">VSM</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">VALUE-STREAM MAP · NOT FOR CONSTRUCTION</div>
+    <h1>Value-stream map</h1>
+    <p class="sub">The cab's journey from received kit to shipped cab, mapped lean-style: process boxes
+      with cycle time and stations, inventory triangles for the buffers, and a lead-time ladder splitting
+      the few hours of value-added work from the days of waiting. Same zones and pacing as the
+      <a href="simulation.html">simulation</a>; every number reads from the model.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Takt</div><div class="n"><span id="k-takt">—</span><small> min</small></div></div>
+        <div class="kpi"><div class="k">Plant lead time</div><div class="n"><span id="k-lead">—</span><small> days</small></div></div>
+        <div class="kpi"><div class="k">Value-added</div><div class="n"><span id="k-va">—</span><small> hr</small></div></div>
+        <div class="kpi"><div class="k">Process efficiency</div><div class="n"><span id="k-pce">—</span><small> % PCE</small></div></div>
+      </div>
+
+      <div class="vsm-wrap"><div id="svg-host"></div></div>
+
+      <div class="block">
+        <h2><span class="num">»</span> Lead-time ladder</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>Stage</th><th class="num">Type</th><th class="num">Cycle time</th>
+            <th class="num">Stations</th><th class="num">Touch time</th><th class="num">Dwell</th></tr></thead>
+            <tbody id="vsm-body"></tbody></table>
+        </div>
+        <p class="note" id="vsm-note"></p>
+      </div>
+
+      <div class="flag">
+        <b>The lead time is inventory, not work.</b> Value-added touch time is only a handful of hours,
+        but the cab waits days — almost all of it the inbound ocean-freight buffer. Add the
+        <span id="transit-line">—</span> of ocean + inland transit upstream and the end-to-end pipeline is
+        weeks. Cutting buffer weeks (tighter, more frequent inbound) is the biggest lever on both lead
+        time and the storage footprint — but it trades against inbound freight cost and supply risk.
+      </div>
+      <p class="disc">Planning-grade value-stream timing for intuition, not a measured current-state map.
+        Cycle times derive from the work-content and takt assumptions; dwell times from the buffer and a
+        nominal paint dwell and finished-goods stage. Replace with an observed time study and real
+        inventory counts before using to target improvements.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · VALUE-STREAM MAP · REV A0 DRAFT · FOR REVIEW · NOT FOR CONSTRUCTION</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[
+  ['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['biwC','BIW work content','hr/cab',v=>(+v).toFixed(1)],
+  ['paintC','Paint work content','hr/cab',v=>(+v).toFixed(1)],
+  ['trimC','Trim work content','hr/cab',v=>(+v).toFixed(1)],
+  ['bufWk','Inbound buffer','wks',v=>v],
+  ['transitWk','Ocean + inland transit','wks',v=>(+v).toFixed(1)]
+];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],biwC:[2,9,.5],paintC:[1.5,6,.5],trimC:[4,14,.5],bufWk:[1,6,.5],transitWk:[3,8,.5]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+function draw(m){
+  const v=m.vsm, W=1000,H=470, n=v.stages.length;
+  const x0=40, x1=960, slot=(x1-x0)/n;
+  const cx=i=>x0+slot*(i+0.5);
+  const PROC_Y=150, PROC_H=78, PROC_W=Math.min(150,slot-30);
+  let g='';
+
+  // supplier + customer
+  g+=`<rect x="40" y="26" width="190" height="50" fill="#eef2f6" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="135" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="var(--ink)">BIW KIT SUPPLY</text>
+      <text x="135" y="64" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="var(--ink-soft)">imported · ${v.transitDays.toFixed(0)} d transit</text>`;
+  g+=`<rect x="770" y="26" width="190" height="50" fill="#eef2f6" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="865" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="var(--ink)">OEM TRUCK LINE</text>
+      <text x="865" y="64" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="var(--ink-soft)">takt ${v.taktMin.toFixed(1)} min</text>`;
+  // top material-flow arrow
+  g+=`<path d="M 135 76 V 100 H 865 V 76" fill="none" stroke="var(--ink-soft)" stroke-width="1.5"/>
+      <path d="M 865 90 l -5 -6 v 12 z" fill="var(--ink-soft)"/>`;
+
+  // stages
+  v.stages.forEach((s,i)=>{
+    const x=cx(i);
+    if(s.kind==='proc'){
+      const bx=x-PROC_W/2;
+      g+=`<rect x="${bx}" y="${PROC_Y}" width="${PROC_W}" height="${PROC_H}" fill="${s.id==='paint'?'var(--amber-soft)':'#eef2f6'}" stroke="var(--ink)" stroke-width="1.5" rx="3"/>
+          <text x="${x}" y="${PROC_Y+26}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700" fill="var(--ink)">${s.name.toUpperCase()}</text>`;
+      // data box
+      const dy=PROC_Y+PROC_H+8, dh=58;
+      g+=`<rect x="${bx}" y="${dy}" width="${PROC_W}" height="${dh}" fill="#fff" stroke="var(--rule-strong)"/>`;
+      const lines=[`C/T ${v.taktMin.toFixed(1)} min`, s.stn?`${s.stn} stations`:'process dwell', `VA ${s.va.toFixed(1)} hr/cab`];
+      lines.forEach((t,k)=>g+=`<text x="${bx+8}" y="${dy+18+k*16}" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-soft)">${t}</text>`);
+    } else {
+      // inventory triangle
+      const ty=PROC_Y+8, tw=30;
+      g+=`<path d="M ${x-tw} ${ty+tw} L ${x+tw} ${ty+tw} L ${x} ${ty} Z" fill="var(--chip)" stroke="var(--rule-strong)"/>
+          <text x="${x}" y="${ty+tw-8}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="var(--ink)">I</text>
+          <text x="${x}" y="${PROC_Y+PROC_H+2}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-soft)">${s.name}</text>
+          <text x="${x}" y="${PROC_Y+PROC_H+18}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="var(--ink)">${s.days.toFixed(s.days<1?1:0)} d</text>`;
+    }
+    // connector arrow to next stage (push conveyor)
+    if(i<n-1){const xa=x+ (s.kind==='proc'?PROC_W/2:30), xb=cx(i+1)-(v.stages[i+1].kind==='proc'?PROC_W/2:30);
+      g+=`<line x1="${xa}" y1="${PROC_Y+PROC_H/2}" x2="${xb}" y2="${PROC_Y+PROC_H/2}" stroke="var(--ink-soft)" stroke-width="1.2"/>
+          <path d="M ${xb} ${PROC_Y+PROC_H/2} l -6 -4 v 8 z" fill="var(--ink-soft)"/>`;}
+  });
+
+  // lead-time ladder
+  const topY=370, botY=418;   // top = waiting (inventory), bottom = processing
+  let lad='', px=x0;
+  v.stages.forEach((s,i)=>{
+    const x=cx(i), half=slot*0.34;
+    const y=s.kind==='inv'?topY:botY;
+    const lbl=s.kind==='inv'? s.days.toFixed(s.days<1?1:0)+' d' : Math.round(s.days*v.workDayHr*60)+' min';
+    lad+=`<line x1="${x-half}" y1="${y}" x2="${x+half}" y2="${y}" stroke="var(--steel)" stroke-width="2"/>`;
+    // riser to previous level
+    if(i>0){const py=v.stages[i-1].kind==='inv'?topY:botY; const pxx=cx(i-1)+slot*0.34;
+      lad+=`<line x1="${pxx}" y1="${ py}" x2="${x-half}" y2="${y}" stroke="var(--steel)" stroke-width="2"/>`;}
+    lad+=`<text x="${x}" y="${(s.kind==='inv'?topY-8:botY+16)}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="${s.kind==='inv'?'var(--ink)':'var(--steel)'}">${lbl}</text>`;
+  });
+  g+=`<text x="${x0}" y="350" font-family="ui-monospace,monospace" font-size="10" letter-spacing=".08em" fill="var(--ink-soft)">LEAD-TIME LADDER — WAIT (TOP) vs PROCESS (BOTTOM)</text>${lad}`;
+  // ladder summary
+  g+=`<text x="${x1}" y="350" text-anchor="end" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="var(--ink)">lead ${v.leadDays.toFixed(1)} d · VA ${v.vaHr.toFixed(1)} hr · PCE ${v.pce.toFixed(1)}%</text>`;
+
+  $('svg-host').innerHTML=`<svg class="vsm" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Value-stream map">${g}</svg>`;
+}
+
+function render(){
+  const m=MODEL.compute(read());
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  const v=m.vsm;
+  $('head-line').textContent=`VALUE-STREAM MAP · LEAD ${v.leadDays.toFixed(1)} D · VA ${v.vaHr.toFixed(1)} HR · PCE ${v.pce.toFixed(1)}%`;
+  $('k-takt').textContent=v.taktMin.toFixed(1);
+  $('k-lead').textContent=v.leadDays.toFixed(1);
+  $('k-va').textContent=v.vaHr.toFixed(1);
+  $('k-pce').textContent=v.pce.toFixed(1);
+
+  $('vsm-body').innerHTML=v.stages.map(s=>`<tr>
+    <td>${s.name}</td><td class="num" style="font-size:11px;color:var(--ink-soft)">${s.kind==='inv'?'INVENTORY':'PROCESS'}</td>
+    <td class="num">${s.kind==='proc'?v.taktMin.toFixed(1)+' min':'—'}</td>
+    <td class="num">${s.stn||'—'}</td>
+    <td class="num">${s.va?s.va.toFixed(1)+' hr':'—'}</td>
+    <td class="num">${s.kind==='inv'?s.days.toFixed(s.days<1?1:0)+' d':Math.round(s.days*v.workDayHr*60)+' min'}</td></tr>`).join('')
+    +`<tr class="total"><td>Plant total</td><td class="num"></td><td class="num"></td><td class="num"></td>
+      <td class="num">${v.vaHr.toFixed(1)} hr</td><td class="num">${v.leadDays.toFixed(1)} d</td></tr>`;
+  $('vsm-note').innerHTML=`Value-added touch time is <b>${v.vaHr.toFixed(1)} hr</b> against a
+    <b>${v.leadDays.toFixed(1)}-day</b> plant lead time — a process-cycle efficiency of
+    <b>${v.pce.toFixed(1)}%</b>. The inbound buffer (${v.bufDays} working days) is the dominant wait.`;
+  $('transit-line').textContent=v.transitDays.toFixed(0)+' days';
+
+  draw(m);
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);render();});
+render();
+</script>
+</body>
+</html>

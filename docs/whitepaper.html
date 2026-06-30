@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sizing &amp; Cost — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html" class="active">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="takt-line">TAKT — · LINE RATE — JPH</div>
+    <h1>Sizing &amp; cost basis</h1>
+    <p class="sub">Line shops sized station-by-station from takt and work content; paint sized as a
+      process line on throughput; storage from the inbound ocean-freight buffer. Every slider feeds
+      the shared model used across the whole site.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Design inputs</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Footprint</div><div class="n"><span id="k-area">—</span><small> sf</small></div></div>
+        <div class="kpi"><div class="k">Facility cost</div><div class="n">$<span id="k-fac">—</span><small> M</small></div></div>
+        <div class="kpi"><div class="k">Total program</div><div class="n">$<span id="k-prog">—</span><small> M</small></div></div>
+        <div class="kpi"><div class="k">Headcount</div><div class="n"><span id="k-hc">—</span><small> hc</small></div></div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">A.</span> Floor area by shop</h2>
+        <table>
+          <thead><tr><th>Shop</th><th class="num">Stations</th><th class="num">Direct/shift</th><th class="num">Area (sf)</th><th class="num">% plant</th></tr></thead>
+          <tbody id="area-body"></tbody>
+        </table>
+        <p class="note">Storage is the swing item — it tracks the inbound buffer directly. Tightening
+          ocean-freight inventory is the single biggest area lever in this scope.</p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">B.</span> ROM cost — facility scope (TEG)</h2>
+        <p class="lead">Construction is the TEG scope: shell, foundations, base-building MEP.
+          Process equipment is on the <a href="equipment.html">Equipment</a> page.</p>
+        <table>
+          <thead><tr><th>Shop</th><th class="num">Area (sf)</th><th class="num">$/sf</th><th class="num">Building $</th></tr></thead>
+          <tbody id="cost-body"></tbody>
+        </table>
+        <p class="note" id="cost-note"></p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">C.</span> Headcount</h2>
+        <table>
+          <thead><tr><th>Group</th><th class="num">Per shift</th><th class="num">Shifts</th><th class="num">Total HC</th></tr></thead>
+          <tbody id="head-body"></tbody>
+        </table>
+        <p class="note" id="head-note"></p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">D.</span> Methodology</h2>
+        <p class="lead"><b>Production basis.</b> Line designed to target rate/shift (not average demand).
+          <span class="mono">takt = 60 ÷ JPH</span>, <span class="mono">JPH = rate ÷ net hr</span>.
+          Two shifts × 260 days set annual capacity vs demand (utilization shown above).</p>
+        <p class="lead"><b>Line-shop area.</b> Manned ops = content ÷ takt; stations = ops ÷ ops-per-station
+          (1.4 BIW, 1.3 trim); area = stations × 1,800 sf + fixed allowance for subassembly, door line,
+          buffers and test. <b>Paint</b> = 60,000 + 7,500 × JPH (process, not labor driven).
+          <b>Storage</b> = buffer-wks × weekly cabs × 38 sf/kit × 1.5 aisle.</p>
+        <p class="lead"><b>Cost rates (2026 USD).</b> Building $/sf: storage 175 · receiving 200 ·
+          stamping 300 · BIW 300 · <b>paint 750</b> · trim 250 · support 250. Site dev ~$20M;
+          soft costs 18%. Paint building alone is ~40–50% of construction.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · SIZING &amp; COST · REV A0 DRAFT · FOR REVIEW</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[
+  ['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['shifts','Shifts per day','',v=>v],
+  ['net','Net productive hr / shift','',v=>(+v).toFixed(1)],
+  ['loss','Line balance loss','%',v=>v],
+  ['biwC','BIW work content','hr/cab',v=>(+v).toFixed(1)],
+  ['paintC','Paint work content','hr/cab',v=>(+v).toFixed(1)],
+  ['trimC','Trim/final work content','hr/cab',v=>(+v).toFixed(1)],
+  ['bufWk','Inbound buffer','wks',v=>v]
+];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],shifts:[1,3,1],net:[5.5,7.5,.25],
+  loss:[0,25,1],biwC:[2,9,.5],paintC:[1.5,6,.5],trimC:[4,14,.5],bufWk:[1,6,.5]};
+const SHOPS=[
+  ['inbound','Receiving &amp; BIW storage','stor','Storage','—','logistics'],
+  ['stamping','Small-parts stamping','line','Press','2–3','stamping'],
+  ['biw','BIW cab build','line','Line','biwStn','biw'],
+  ['paint','Paint shop','proc','Process','process','paint'],
+  ['trim','Trim &amp; final','line','Line','trimStn','trim'],
+  ['support','Shipping &amp; plant support','stor','Support','—','—']
+];
+
+// build controls
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+function render(){
+  const inp=read(), m=MODEL.compute(inp);
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('takt-line').textContent=`TAKT ${m.taktMin.toFixed(1)} MIN · LINE RATE ${m.jph.toFixed(1)} JPH · ${m.d.shifts} SHIFT${m.d.shifts>1?'S':''} · ${m.util.toFixed(0)}% UTIL`;
+
+  // area
+  $('area-body').innerHTML=SHOPS.map(s=>{
+    const[key,nm,cls,bdg,stnKey,dkey]=s;
+    const a=m.area[key];
+    const stn = stnKey==='biwStn'?m.biwStn : stnKey==='trimStn'?m.trimStn : stnKey;
+    const dd = dkey==='—'?'—':m.direct[dkey];
+    return `<tr><td class="shopname">${nm}<span class="badge ${cls}">${bdg}</span></td>
+      <td class="num">${stn}</td><td class="num">${dd}</td>
+      <td class="num">${MODEL.fmt(a)}</td><td class="num">${(a/m.area.total*100).toFixed(0)}%</td></tr>`;
+  }).join('')+`<tr class="total"><td>Total under roof</td><td class="num"></td><td class="num"></td>
+    <td class="num">${MODEL.fmt(m.area.total)}</td><td class="num">${m.area.acres.toFixed(1)} ac</td></tr>`;
+
+  // cost
+  const cb=m.cost.byShop, order=[['storage','Receiving &amp; BIW storage'],['receiving','Receiving docks'],
+    ['stamping','Small-parts stamping'],['biw','BIW cab build'],['paint','Paint shop'],
+    ['trim','Trim &amp; final'],['support','Shipping &amp; support']];
+  $('cost-body').innerHTML=order.map(o=>{const k=o[0];
+    return `<tr><td>${o[1]}</td><td class="num">${MODEL.fmt(m.area[k])}</td>
+      <td class="num">$${MODEL.RATE[k]}</td><td class="num">$${MODEL.M1(cb[k])} M</td></tr>`;}).join('')
+    +`<tr class="total"><td>Building construction</td><td class="num">${MODEL.fmt(m.area.total)}</td>
+      <td class="num"></td><td class="num">$${MODEL.M(m.cost.building)} M</td></tr>`;
+  $('cost-note').innerHTML=`Building $${MODEL.M(m.cost.building)} M + site dev $20 M + soft costs (18%)
+    $${MODEL.M(m.cost.soft)} M = <b>facility $${MODEL.M(m.cost.facility)} M</b>. With equipment
+    ($${MODEL.M(m.cost.equipTotal)} M), total program <b>$${MODEL.M(m.cost.program)} M</b>.`;
+
+  // heads
+  $('head-body').innerHTML=m.heads.map(h=>
+    `<tr><td>${h.n}</td><td class="num">${h.ps}</td><td class="num">${h.day?'day':h.sh}</td>
+     <td class="num">${h.total}</td></tr>`).join('')
+    +`<tr class="total"><td>Total plant headcount</td><td class="num"></td><td class="num"></td>
+      <td class="num">${m.hcTotal}</td></tr>`;
+  $('head-note').innerHTML=`Direct ${m.hcDirect} · indirect ${m.hcIndirect} ·
+    ~${(m.hcIndirect/m.hcDirect).toFixed(2)} indirect per direct · ${MODEL.fmt(m.d.vol/m.hcTotal)} cabs / employee-year.`;
+
+  // kpis
+  $('k-area').textContent=MODEL.fmt(m.area.total);
+  $('k-fac').textContent=MODEL.M(m.cost.facility);
+  $('k-prog').textContent=MODEL.M(m.cost.program);
+  $('k-hc').textContent=m.hcTotal;
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);render();});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cab Paint &amp; Assembly Plant — Feasibility</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html" class="active">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow">TANDEM ENGINEERING GROUP · INDUSTRIAL FACILITIES · REV A0 DRAFT</div>
+    <h1>Cab Paint &amp; Assembly Plant — Feasibility</h1>
+    <p class="sub">A greenfield medium-duty truck-cab finishing plant: imported body-in-white kits
+      arrive by ocean freight, are framed/respot-welded, painted, trimmed, and shipped to the OEM
+      truck line. Target ~20,000 cabs/year, designed to 40 cabs per shift. This site is a single
+      assumption model — change an input anywhere and every view recalculates.</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">Footprint</div><div class="n"><span id="k-area">—</span><small> sf</small></div></div>
+    <div class="kpi"><div class="k">Facility cost</div><div class="n">$<span id="k-fac">—</span><small> M</small></div></div>
+    <div class="kpi"><div class="k">Equipment &amp; automation</div><div class="n">$<span id="k-eq">—</span><small> M</small></div></div>
+    <div class="kpi"><div class="k">Total program</div><div class="n">$<span id="k-prog">—</span><small> M</small></div></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">Line rate</div><div class="n"><span id="k-jph">—</span><small> JPH</small></div></div>
+    <div class="kpi"><div class="k">Takt</div><div class="n"><span id="k-takt">—</span><small> min</small></div></div>
+    <div class="kpi"><div class="k">Headcount</div><div class="n"><span id="k-hc">—</span><small> hc</small></div></div>
+    <div class="kpi"><div class="k">Inbound</div><div class="n"><span id="k-ctr">—</span><small> ctr/day</small></div></div>
+  </div>
+
+  <div class="block">
+    <h2><span class="num">»</span> The four views</h2>
+    <table>
+      <tbody>
+        <tr><td class="shopname"><a href="whitepaper.html">Sizing &amp; cost basis</a></td>
+          <td>Floor area, building ROM cost and headcount by shop, with every formula stated and tunable.</td></tr>
+        <tr><td class="shopname"><a href="equipment.html">Equipment &amp; automation</a></td>
+          <td>Line-item process &amp; automation capital by shop — robots, presses, paint systems, conveyors, test.</td></tr>
+        <tr><td class="shopname"><a href="site-plan.html">Site plan</a></td>
+          <td>Scaled schematic block layout: building, truck courts, container yard, parking, stormwater, expansion.</td></tr>
+        <tr><td class="shopname"><a href="simulation.html">Flow simulation</a></td>
+          <td>Inbound material quantities and an animated cab flow through the line at takt.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flag">
+    <b>Scope to confirm.</b> This models a <i>cab finishing</i> plant (kit-in → paint → trim → ship).
+    It excludes a full stamping-fed BIW shop and any chassis / cab-to-frame marriage line. If the
+    customer wants full trucks assembled on-site, a chassis &amp; final line is the next addition —
+    materially larger building and crew. That fork should be settled before Rev B.
+  </div>
+
+  <p class="disc">Planning-grade estimate for early feasibility and floor-plan blocking. Validate
+    against TEG reference shop drawings, an OEM cab BOM / work-content study, integrator budgetary
+    quotes, and local construction pricing before any commitment.</p>
+</div>
+
+<footer><div class="wrap">TEG · CAB PAINT &amp; ASSEMBLY · REV A0 DRAFT · FOR REVIEW · NOT FOR CONSTRUCTION</div></footer>
+
+<script src="model.js"></script>
+<script>
+  var m = MODEL.compute();
+  document.getElementById('k-area').textContent = MODEL.fmt(m.area.total);
+  document.getElementById('k-fac').textContent  = MODEL.M(m.cost.facility);
+  document.getElementById('k-eq').textContent   = MODEL.M(m.cost.equipTotal);
+  document.getElementById('k-prog').textContent = MODEL.M(m.cost.program);
+  document.getElementById('k-jph').textContent  = m.jph.toFixed(1);
+  document.getElementById('k-takt').textContent = m.taktMin.toFixed(1);
+  document.getElementById('k-hc').textContent   = m.hcTotal;
+  document.getElementById('k-ctr').textContent  = m.log.inCtrDay.toFixed(1);
+</script>
+</body>
+</html>

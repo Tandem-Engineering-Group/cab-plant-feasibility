@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Plan — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .plan-wrap{border:1px solid var(--rule-strong);border-radius:8px;background:#fff;
+    box-shadow:var(--shadow);padding:14px;margin-bottom:22px}
+  svg{width:100%;height:auto;display:block}
+  .lbl{font-family:ui-monospace,monospace;font-size:11px;fill:var(--ink)}
+  .lbl-sm{font-family:ui-monospace,monospace;font-size:9px;fill:var(--ink-soft)}
+  .lbl-w{font-family:ui-monospace,monospace;font-size:11px;fill:#fff}
+  .zone-title{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;fill:var(--ink-soft)}
+  .toggles{display:flex;gap:14px;flex-wrap:wrap;padding:4px 2px 14px}
+  .toggles label{font-family:ui-monospace,monospace;font-size:12px;color:var(--ink-soft);
+    display:flex;align-items:center;gap:6px;cursor:pointer}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="site-plan.html" class="active">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">SCHEMATIC BLOCK PLAN · NOT FOR CONSTRUCTION</div>
+    <h1>Site plan</h1>
+    <p class="sub">Schematic block layout to true relative scale. Material flows left to right:
+      ocean containers land at the inbound court, kits feed receiving &amp; storage, then BIW → paint →
+      trim → ship. The building band shows the future expansion bay; site zones are sized off the model.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Building</div><div class="n"><span id="k-bldg">—</span><small> ac</small></div></div>
+        <div class="kpi"><div class="k">Total site</div><div class="n"><span id="k-site">—</span><small> ac</small></div></div>
+        <div class="kpi"><div class="k">Bldg footprint</div><div class="n" id="k-dims" style="font-size:18px">—</div></div>
+        <div class="kpi"><div class="k">Dock doors</div><div class="n"><span id="k-dock">—</span></div></div>
+      </div>
+
+      <div class="toggles" id="toggles"></div>
+      <div class="plan-wrap"><div id="svg-host"></div></div>
+
+      <div class="block">
+        <h2><span class="num">»</span> Site area breakdown</h2>
+        <table>
+          <thead><tr><th>Zone</th><th>Purpose</th><th class="num">Acres</th></tr></thead>
+          <tbody id="site-body"></tbody>
+        </table>
+        <p class="note">Container yard sized to the on-hand buffer (~<span id="ctr-oh">—</span> containers).
+          Parking sized to the peak shift plus visitors. Stormwater is a placeholder pending site
+          impervious-area and local detention requirements.</p>
+      </div>
+      <p class="disc">Block plan only — orientation, setbacks, truck routing, fire access, rail and
+        utility tie-ins to be developed against a real parcel and civil survey.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · SITE PLAN · REV A0 DRAFT · FOR REVIEW</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['bufWk','Inbound buffer','wks',v=>v]];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],bufWk:[1,6,.5]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+const LAYERS=['Building','Yards','Parking','Stormwater','Expansion'];
+$('toggles').innerHTML=LAYERS.map(l=>`<label><input type="checkbox" data-layer="${l}" checked> ${l}</label>`).join('');
+
+const SHOP_COLORS={inbound:'#9aa3ad',stamping:'#6f8aa8',biw:'#3f6da0',paint:'#D9892B',trim:'#4f7fb0',support:'#b7bcc4'};
+const SHOP_ORDER=[
+  ['inbound','Receiving / Storage'],['stamping','Stamping'],['biw','BIW'],
+  ['paint','PAINT'],['trim','Trim / Final'],['support','Ship / Support']
+];
+
+function build(){
+  const m=MODEL.compute(read());
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+
+  // building geometry (ft)
+  const depthFt=420;
+  const widthFt=m.area.total/depthFt;
+  const dims = Math.round(widthFt)+' × '+depthFt+' ft';
+
+  // site zone acres
+  const acBldg=m.area.total/43560;
+  const ctrOH=m.log.ctrOnHand;
+  const acInYard=Math.max(1.5,(ctrOH*700)/43560);       // container storage + drayage court
+  const acOutYard=Math.max(0.8,(m.log.daily*0.5*350)/43560);
+  const stalls=Math.round(Math.max(120, m.hcDirect/m.d.shifts + m.hcIndirect + 40));
+  const acPark=(stalls*350)/43560;
+  const acStorm=Math.max(1.5, acBldg*0.18);
+  const acExp=acBldg*0.30;
+  const acSite=acBldg+acInYard+acOutYard+acPark+acStorm+acExp;
+
+  $('k-bldg').textContent=acBldg.toFixed(1);
+  $('k-site').textContent=acSite.toFixed(0);
+  $('k-dims').textContent=dims;
+  $('k-dock').textContent=m.log.inDocks+' in';
+  $('ctr-oh').textContent=Math.round(ctrOH);
+
+  $('site-body').innerHTML=[
+    ['Building (under roof)','Production + storage + support',acBldg],
+    ['Inbound container yard','Off-boat kit buffer + drayage court',acInYard],
+    ['Outbound shipping court','Finished-cab carrier staging',acOutYard],
+    ['Employee parking','~'+stalls+' stalls',acPark],
+    ['Stormwater detention','Placeholder — pending civil',acStorm],
+    ['Expansion reserve','Future line extension',acExp]
+  ].map(r=>`<tr><td>${r[0]}</td><td style="color:var(--ink-soft);font-size:12.5px">${r[1]}</td>
+    <td class="num">${r[2].toFixed(1)}</td></tr>`).join('')
+   +`<tr class="total"><td>Total site</td><td></td><td class="num">${acSite.toFixed(0)}</td></tr>`;
+
+  // ---- SVG ----
+  const W=1200,H=760;
+  // building band
+  const bx=210, bw=720, by=150, bh=300;
+  // shop slices proportional to building area (= total)
+  let x=bx;
+  let shopRects='';
+  SHOP_ORDER.forEach(s=>{
+    const a=m.area[s[0]];
+    const w=bw*(a/m.area.total);
+    const fill=SHOP_COLORS[s[0]];
+    const dark = s[0]==='paint'||s[0]==='biw'||s[0]==='trim'||s[0]==='stamping';
+    shopRects+=`<rect x="${x.toFixed(1)}" y="${by}" width="${w.toFixed(1)}" height="${bh}"
+        fill="${fill}" stroke="#fff" stroke-width="2"/>`;
+    if(w>26){
+      shopRects+=`<text class="${dark?'lbl-w':'lbl'}" x="${(x+w/2).toFixed(1)}" y="${by+bh/2}"
+        text-anchor="middle" transform="rotate(-90 ${(x+w/2).toFixed(1)} ${by+bh/2})">${s[1]}</text>`;
+    }
+    x+=w;
+  });
+
+  const g=(layer,inner)=>`<g data-layer="${layer}">${inner}</g>`;
+
+  const building=g('Building',
+    `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#f4f2ec" stroke="var(--ink)" stroke-width="2.5"/>
+     ${shopRects}
+     <text class="zone-title" x="${bx}" y="${by-10}">FINISHING PLANT — ${dims} (FLOW →)</text>`);
+
+  // expansion: dashed extension to the right of building
+  const exW=bw*0.28;
+  const expansion=g('Expansion',
+    `<rect x="${bx+bw}" y="${by}" width="${exW}" height="${bh}" fill="none"
+        stroke="var(--ink-soft)" stroke-width="2" stroke-dasharray="8 6"/>
+     <text class="lbl-sm" x="${bx+bw+exW/2}" y="${by+bh/2}" text-anchor="middle"
+        transform="rotate(-90 ${bx+bw+exW/2} ${by+bh/2})">FUTURE BAY</text>`);
+
+  // inbound yard (left) + docks
+  const inbound=g('Yards',
+    `<rect x="40" y="${by}" width="150" height="${bh}" fill="#efece4" stroke="var(--rule-strong)"/>
+     <text class="zone-title" x="40" y="${by-10}">INBOUND COURT</text>
+     <text class="lbl-sm" x="115" y="${by+24}" text-anchor="middle">container yard</text>
+     ${Array.from({length:8}).map((_,i)=>`<rect x="58" y="${by+44+i*28}" width="116" height="18" fill="#cdd4dc" stroke="#aeb6bf"/>`).join('')}
+     ${Array.from({length:m.log.inDocks}).map((_,i)=>`<rect x="190" y="${by+18+i*22}" width="22" height="14" fill="var(--steel)"/>`).join('')}`);
+
+  // outbound court (right of expansion)
+  const ox=bx+bw+exW+18;
+  const outbound=g('Yards',
+    `<rect x="${ox}" y="${by}" width="120" height="${bh}" fill="#efece4" stroke="var(--rule-strong)"/>
+     <text class="zone-title" x="${ox}" y="${by-10}">SHIP</text>
+     <text class="lbl-sm" x="${ox+60}" y="${by+24}" text-anchor="middle">cab carriers</text>
+     ${Array.from({length:6}).map((_,i)=>`<rect x="${ox+18}" y="${by+44+i*30}" width="84" height="20" fill="#dfe6ed" stroke="#bcc4cd"/>`).join('')}`);
+
+  // parking (below building)
+  const py=by+bh+40;
+  const parking=g('Parking',
+    `<rect x="${bx}" y="${py}" width="${bw}" height="120" fill="#f0eee8" stroke="var(--rule-strong)"/>
+     <text class="zone-title" x="${bx}" y="${py-8}">EMPLOYEE PARKING — ~${stalls} STALLS</text>
+     ${Array.from({length:Math.min(40,Math.round(stalls/8))}).map((_,i)=>`<line x1="${bx+12+i*((bw-24)/40)}" y1="${py+10}" x2="${bx+12+i*((bw-24)/40)}" y2="${py+54}" stroke="#cfccc2"/>`).join('')}
+     <line x1="${bx+8}" y1="${py+62}" x2="${bx+bw-8}" y2="${py+62}" stroke="#cfccc2"/>`);
+
+  // stormwater (bottom-left)
+  const stormwater=g('Stormwater',
+    `<ellipse cx="120" cy="${py+70}" rx="78" ry="46" fill="#dbe7ee" stroke="#9fb9c6"/>
+     <text class="lbl-sm" x="120" y="${py+74}" text-anchor="middle">stormwater</text>`);
+
+  // truck route arrow
+  const flow=g('Yards',
+    `<path d="M 30 ${by+bh+18} H ${ox+130}" stroke="var(--amber)" stroke-width="2" fill="none" stroke-dasharray="2 6"/>
+     <text class="lbl-sm" x="30" y="${by+bh+14}" fill="var(--amber)">truck route</text>`);
+
+  // north arrow + scale bar
+  const ftPerPx = widthFt / bw;
+  const scaleFt = 200, scalePx = scaleFt/ftPerPx;
+  const deco=`<g>
+     <line x1="${W-70}" y1="50" x2="${W-70}" y2="92" stroke="var(--ink)" stroke-width="2"/>
+     <path d="M ${W-76} 60 L ${W-70} 46 L ${W-64} 60 Z" fill="var(--ink)"/>
+     <text class="lbl-sm" x="${W-70}" y="106" text-anchor="middle">N</text>
+     <line x1="60" y1="${H-30}" x2="${(60+scalePx).toFixed(0)}" y2="${H-30}" stroke="var(--ink)" stroke-width="2"/>
+     <text class="lbl-sm" x="60" y="${H-38}">0</text>
+     <text class="lbl-sm" x="${(60+scalePx).toFixed(0)}" y="${H-38}" text-anchor="middle">${scaleFt} ft</text>
+   </g>`;
+
+  $('svg-host').innerHTML=
+    `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img"
+       aria-label="Schematic site plan">
+       ${flow}${inbound}${building}${expansion}${outbound}${parking}${stormwater}${deco}
+     </svg>`;
+  applyToggles();
+}
+function applyToggles(){
+  document.querySelectorAll('#toggles input').forEach(c=>{
+    document.querySelectorAll('[data-layer="'+c.dataset.layer+'"]').forEach(g=>{
+      g.classList.toggle('hidden',!c.checked);
+    });
+  });
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',build));
+$('toggles').addEventListener('change',applyToggles);
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);build();});
+build();
+</script>
+</body>
+</html>

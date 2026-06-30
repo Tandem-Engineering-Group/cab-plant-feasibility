@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow Simulation — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 22px}
+  @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}}
+  .card{border:1px solid var(--rule-strong);border-radius:8px;background:#fff;padding:14px;box-shadow:var(--shadow)}
+  .card .k{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink-soft)}
+  .card .n{font-family:ui-monospace,monospace;font-size:24px;font-weight:600;margin-top:6px}
+  .card .n small{font-size:12px;color:var(--ink-soft);font-weight:500}
+  .card .d{font-size:11.5px;color:var(--ink-soft);margin-top:4px}
+  .simbox{border:1px solid var(--rule-strong);border-radius:8px;background:#fff;
+    box-shadow:var(--shadow);padding:14px;margin-bottom:22px}
+  canvas{width:100%;height:auto;display:block;border-radius:6px}
+  .simctl{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:10px 4px 0;
+    font-family:ui-monospace,monospace;font-size:12px;color:var(--ink-soft)}
+  .simctl button{font:inherit;border:1px solid var(--rule-strong);background:var(--chip);
+    padding:6px 14px;border-radius:6px;cursor:pointer}
+  .simctl button:hover{background:#E8E5DD}
+  .simctl input[type=range]{width:140px;accent-color:var(--steel)}
+  .readout{margin-left:auto;color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html" class="active">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">INBOUND MATERIAL FLOW &amp; LINE SIMULATION</div>
+    <h1>Flow simulation</h1>
+    <p class="sub">How much material moves, and how cabs move through the line. The cards size the
+      inbound ocean-freight pipeline; the animation paces one cab into the line every takt and carries
+      it through BIW → paint → trim → ship. Dot density in each zone reflects work-in-process.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <h2 class="block" style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px">Inbound material — off boat</h2>
+      <div class="cards" id="cards"></div>
+
+      <div class="simbox">
+        <canvas id="cv" width="1120" height="300"></canvas>
+        <div class="simctl">
+          <button id="play">⏸ Pause</button>
+          <label>Speed <input type="range" id="speed" min="10" max="180" step="10" value="80"></label>
+          <span id="spd-o" class="mono"></span>
+          <span class="readout" id="readout"></span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">»</span> Pipeline assumptions</h2>
+        <table>
+          <thead><tr><th>Assumption</th><th class="num">Value</th><th>Drives</th></tr></thead>
+          <tbody id="assume-body"></tbody>
+        </table>
+        <p class="note" id="sim-note"></p>
+      </div>
+      <p class="disc">Discrete approximation for visualization and capacity intuition, not a validated
+        discrete-event model. WIP per zone ≈ station count; paint is shown as a process dwell.
+        For a hardened sim (variability, downtime, buffer policy) this seeds a future SimPy / FlexSim model.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · FLOW SIMULATION · REV A0 DRAFT · FOR REVIEW</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[
+  ['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['bufWk','Inbound buffer','wks',v=>v],
+  ['kitsPerCtr','Kits per container','',v=>v],
+  ['transitWk','Ocean + inland transit','wks',v=>(+v).toFixed(1)],
+  ['cabsPerTruck','Cabs per outbound truck','',v=>v]
+];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],bufWk:[1,6,.5],
+  kitsPerCtr:[4,16,1],transitWk:[3,8,.5],cabsPerTruck:[4,14,1]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+let m=MODEL.compute(read());
+
+function refresh(){
+  m=MODEL.compute(read());
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('head-line').textContent=`INBOUND FLOW · ${m.log.daily.toFixed(0)} CABS/DAY · ${m.jph.toFixed(1)} JPH`;
+
+  $('cards').innerHTML=[
+    ['Inbound containers',m.log.inCtrDay.toFixed(1),'/ day','40\u2032 HC, BIW kits'],
+    ['Containers on hand',Math.round(m.log.ctrOnHand),'','at the yard / docks'],
+    ['Kits in transit',MODEL.fmt(m.log.kitsTransit),'','on the water + inland'],
+    ['Buffer on hand',m.log.bufferDays.toFixed(0),'days','before stock-out'],
+    ['Inbound docks',m.log.inDocks,'doors','to turn the volume'],
+    ['Receiving direct',m.direct.logistics,'/ shift','deconsolidation + feed'],
+    ['Outbound trucks',m.log.outTruckDay.toFixed(1),'/ day','finished cabs out'],
+    ['Daily throughput',m.log.daily.toFixed(0),'cabs','built per day']
+  ].map(c=>`<div class="card"><div class="k">${c[0]}</div>
+     <div class="n">${c[1]}<small> ${c[2]}</small></div><div class="d">${c[3]}</div></div>`).join('');
+
+  $('assume-body').innerHTML=[
+    ['Kits per 40\u2032 container',m.d.kitsPerCtr,'inbound container count'],
+    ['Inbound buffer',m.d.bufWk+' wks ('+m.log.bufferDays.toFixed(0)+' days)','storage area + containers on hand'],
+    ['Transit (ocean + inland)',m.d.transitWk+' wks','pipeline inventory in transit'],
+    ['Cabs per outbound truck',m.d.cabsPerTruck,'outbound truck moves'],
+    ['Dock turns / door / day',m.d.ctrPerDockDay,'inbound dock-door count'],
+    ['Working days / yr',MODEL.DAYS,'daily build rate']
+  ].map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td>
+     <td style="color:var(--ink-soft);font-size:12.5px">${r[2]}</td></tr>`).join('');
+
+  $('sim-note').innerHTML=`At ${MODEL.fmt(m.d.vol)} cabs/yr the plant pulls ~${m.log.inCtrDay.toFixed(1)}
+    containers a day off the inbound pipeline and ships ~${m.log.outTruckDay.toFixed(1)} truckloads of
+    finished cabs. The ${m.d.bufWk}-week buffer holds ~${Math.round(m.log.ctrOnHand)} containers on site —
+    that buffer is what the storage footprint and inbound court are sized to carry.`;
+  rebuildZones();
+}
+
+/* ---------- animation ---------- */
+const cv=$('cv'), ctx=cv.getContext('2d');
+const css=getComputedStyle(document.documentElement);
+const C={steel:css.getPropertyValue('--steel').trim(),amber:css.getPropertyValue('--amber').trim(),
+  ink:css.getPropertyValue('--ink').trim(),soft:css.getPropertyValue('--ink-soft').trim(),
+  rule:css.getPropertyValue('--rule').trim(),chip:css.getPropertyValue('--chip').trim(),
+  amberSoft:css.getPropertyValue('--amber-soft').trim()};
+let zones=[], totalTakts=1, units=[], lastSpawn=0, simMin=0, completed=0, running=true;
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function rebuildZones(){
+  // weights in "takts" of dwell -> width proportional, WIP ~ weight
+  const w=[
+    {id:'recv', name:'RECEIVE / STORE', takts:4, kind:'buffer'},
+    {id:'biw',  name:'BIW',             takts:m.biwStn, kind:'line'},
+    {id:'paint',name:'PAINT',           takts:24, kind:'process'},
+    {id:'trim', name:'TRIM / FINAL',    takts:m.trimStn, kind:'line'},
+    {id:'ship', name:'SHIP',            takts:4, kind:'buffer'}
+  ];
+  totalTakts=w.reduce((s,z)=>s+z.takts,0);
+  const padL=18,padR=18,usable=cv.width-padL-padR;
+  let x=padL;
+  zones=w.map(z=>{const width=usable*(z.takts/totalTakts);const o={...z,x0:x,x1:x+width,wip:0};x+=width;return o;});
+  units=[]; completed=0; simMin=0; lastSpawn=0;
+  if(reduced){drawStatic();}
+}
+
+function zoneAt(px){for(const z of zones){if(px>=z.x0&&px<z.x1)return z;}return zones[zones.length-1];}
+
+function frameBg(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const top=58,h=150;
+  zones.forEach(z=>{
+    ctx.fillStyle = z.kind==='process'?C.amberSoft : (z.kind==='line'?'#eef2f6':C.chip);
+    ctx.fillRect(z.x0,top,z.x1-z.x0,h);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.strokeRect(z.x0,top,z.x1-z.x0,h);
+    ctx.fillStyle=C.soft; ctx.font='600 11px ui-monospace,monospace';
+    ctx.fillText(z.name, z.x0+8, top-10);
+    // wip count
+    ctx.fillStyle=C.ink; ctx.font='600 13px ui-monospace,monospace';
+    ctx.fillText('WIP '+z.wip, z.x0+8, top+h+22);
+  });
+  // takt clock + throughput
+  ctx.fillStyle=C.soft; ctx.font='11px ui-monospace,monospace';
+  ctx.fillText('takt '+m.taktMin.toFixed(1)+' min', 18, 30);
+  ctx.fillStyle=C.steel; ctx.font='600 13px ui-monospace,monospace';
+}
+
+function drawUnit(u,top,h){
+  const z=zoneAt(u.x);
+  ctx.beginPath();
+  ctx.fillStyle = z&&z.kind==='process'?C.amber:C.steel;
+  ctx.fillRect(u.x-5, top+h/2 + u.lane*16 -5, 10, 8);
+}
+
+function tick(ts){
+  if(!running){return;}
+  if(!tick.t0)tick.t0=ts;
+  const dt=Math.min(80, ts-(tick.last||ts)); tick.last=ts;
+  const minsPerSec=+$('speed').value;
+  simMin += dt/1000*minsPerSec;
+  const takt=m.taktMin;
+  // spawn (capped per frame as a guard)
+  let guard=0;
+  while(simMin - lastSpawn >= takt && guard++ < 50){
+    lastSpawn += takt;
+    units.push({x:zones[0].x0+2, lane:(units.length%3)-1});
+  }
+  // advance: full line crossing takes totalTakts*takt minutes
+  const usable=zones[zones.length-1].x1 - zones[0].x0;
+  const speedPxPerMin = usable/(totalTakts*takt);
+  units.forEach(u=>u.x += speedPxPerMin*(dt/1000*minsPerSec));
+  // count wip + cull
+  zones.forEach(z=>z.wip=0);
+  units=units.filter(u=>{
+    if(u.x>=zones[zones.length-1].x1-2){completed++;return false;}
+    const z=zoneAt(u.x); if(z)z.wip++; return true;
+  });
+  const top=58,h=150;
+  frameBg();
+  units.forEach(u=>drawUnit(u,top,h));
+  const persec=minsPerSec; const projDay=(m.log.daily).toFixed(0);
+  $('readout').textContent='completed '+completed+'  ·  on line '+units.length+'  ·  ~'+projDay+'/day';
+  $('spd-o').textContent=minsPerSec+' sim-min/s';
+  requestAnimationFrame(tick);
+}
+
+function drawStatic(){
+  zones.forEach(z=>z.wip=z.takts);
+  frameBg();
+  const top=58,h=150;
+  zones.forEach(z=>{const n=Math.min(z.takts,14);for(let i=0;i<n;i++){
+    const x=z.x0+10+i*((z.x1-z.x0-20)/Math.max(1,n));
+    drawUnit({x,lane:(i%3)-1},top,h);}});
+  $('readout').textContent='static view (reduced motion)';
+  $('spd-o').textContent='';
+}
+
+$('play').addEventListener('click',()=>{
+  running=!running; $('play').textContent=running?'⏸ Pause':'▶ Play';
+  if(running&&!reduced)requestAnimationFrame(tick);
+});
+$('speed').addEventListener('input',()=>{$('spd-o').textContent=$('speed').value+' sim-min/s';});
+SPEC.forEach(s=>$(s[0]).addEventListener('input',refresh));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);refresh();});
+
+refresh();
+if(reduced){running=false;$('play').textContent='▶ Play';drawStatic();}
+else{requestAnimationFrame(tick);}
+</script>
+</body>
+</html>

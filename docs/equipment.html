@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment &amp; Automation — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html" class="active">Equipment</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="takt-line">PROCESS &amp; AUTOMATION CAPITAL</div>
+    <h1>Equipment &amp; automation</h1>
+    <p class="sub">Line-item process and automation capital for the assembly process — separate from
+      building construction. Order-of-magnitude, confirm with integrators. Quantity-driven items
+      (robots, presses, tools) scale with line rate; process systems scale sublinearly. Every line
+      shows the assumption behind it.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+      <div style="padding:0 16px 16px;font-size:11px;color:var(--ink-soft)" class="mono">
+        Scale legend — <b>LIN</b> grows with rate · <b>SUB</b> sublinear · <b>FIX</b> fixed.
+      </div>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Equipment total</div><div class="n">$<span id="k-eq">—</span><small> M</small></div></div>
+        <div class="kpi"><div class="k">Paint share</div><div class="n"><span id="k-pshare">—</span><small> %</small></div></div>
+        <div class="kpi"><div class="k">Facility (bldg)</div><div class="n">$<span id="k-fac">—</span><small> M</small></div></div>
+        <div class="kpi"><div class="k">Total program</div><div class="n">$<span id="k-prog">—</span><small> M</small></div></div>
+      </div>
+      <div id="shops"></div>
+
+      <div class="flag">
+        <b>Reading these numbers.</b> Integration / install / PM / spares lines roll up engineering,
+        runoff, freight, rigging and commissioning — the difference between bare equipment and a
+        running line. Paint dominates because PT/ecoat, ovens, booths, air houses and the oxidizer
+        are large fixed process plant regardless of how slow the cab line runs.
+      </div>
+      <p class="disc">Indicative only. Confirm against integrator budgetary proposals (paint line,
+        BIW automation, conveyor) and OEM-furnished vs. plant-furnished equipment splits before any
+        commitment. Robot counts assume a semi-automated cab line at the baseline takt.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · EQUIPMENT &amp; AUTOMATION · REV A0 DRAFT · FOR REVIEW</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['rate','Design rate / shift','cabs',v=>v],
+  ['net','Net productive hr / shift','',v=>(+v).toFixed(1)]];
+const RANGE={vol:[8000,40000,1000],rate:[20,70,2],net:[5.5,7.5,.25]};
+const SCALE={linear:'LIN',sub:'SUB',fixed:'FIX'};
+
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);return o;}
+
+function render(){
+  const m=MODEL.compute(read());
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('takt-line').textContent=`PROCESS & AUTOMATION CAPITAL · ${m.jph.toFixed(1)} JPH · ${m.taktMin.toFixed(1)} MIN TAKT`;
+
+  let html='';
+  Object.keys(m.equip).forEach(k=>{
+    const rows=m.equip[k], sub=m.equipSub[k];
+    html+=`<div class="block"><h2><span class="num">»</span> ${m.equipLabel[k]}
+      <span style="margin-left:auto;font-family:ui-monospace,monospace;font-size:13px;color:var(--steel)">$${sub.toFixed(1)} M</span></h2>
+      <table><thead><tr><th>System</th><th>Assumption</th><th class="num">Scale</th><th class="num">$M</th></tr></thead><tbody>`;
+    rows.forEach(r=>{html+=`<tr><td>${r.name}</td><td style="color:var(--ink-soft);font-size:12.5px">${r.note}</td>
+      <td class="num" style="font-size:10px;color:var(--ink-soft)">${SCALE[r.scale]}</td>
+      <td class="num">${r.cost.toFixed(1)}</td></tr>`;});
+    html+=`<tr class="subt"><td>${m.equipLabel[k]} subtotal</td><td></td><td></td><td class="num">${sub.toFixed(1)}</td></tr>`;
+    html+='</tbody></table></div>';
+  });
+  $('shops').innerHTML=html;
+
+  const paintShare=m.equipSub.paint/m.equipTotal*100;
+  $('k-eq').textContent=m.equipTotal.toFixed(0);
+  $('k-pshare').textContent=paintShare.toFixed(0);
+  $('k-fac').textContent=MODEL.M(m.cost.facility);
+  $('k-prog').textContent=MODEL.M(m.cost.program);
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);render();});
+render();
+</script>
+</body>
+</html>

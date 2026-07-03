@@ -15,10 +15,11 @@ A single-assumption feasibility model rendered as a small static website. One fi
 so changing an assumption in one place moves the whole study. Hostable on GitHub Pages as the
 live online presentation; it's the seed for a future floor simulation as the project grows out.
 
-### The nine views (`/docs`)
+### The ten views (`/docs`)
 | Page | Purpose |
 |------|---------|
 | `index.html` | Overview + live KPIs + scope statement |
+| `market.html` | US Class 4–7 market context, OEM/cab-builder landscape, **import-duty scenarios by kit origin (§232)**, capex benchmarks vs. real plants, and the Rev A0 critical-review register (research basis July 2026; citations in [`MARKET-RESEARCH.md`](MARKET-RESEARCH.md)) |
 | `whitepaper.html` | Floor area, building ROM cost, headcount by shop (with methodology) |
 | `equipment.html` | Line-item process &amp; automation capital by shop (robots, presses, paint, conveyor, test) |
 | `cost.html` | Planning-grade **conversion** cost per cab (labor, energy, freight, overhead, amortized capex) + flexibility curve vs. volume; excludes pass-through purchased material |
@@ -33,6 +34,11 @@ live online presentation; it's the seed for a future floor simulation as the pro
 - Facility (building + site + soft) **~$210M**; equipment &amp; automation **~$307M**; **program ~$520M**
 - **~370 heads** (≈256 direct / ≈116 indirect)
 - Paint is the dominant cost in both the building and the equipment
+- **Market context (July 2026 research):** 20k cabs/yr ≈ 10% of the US Class 4–7 market — one mid-tier
+  OEM's entire program. Imported kits are §232 MHDV parts: duty **0–54% of kit value by origin**
+  (baseline Japan/EU 15% ≈ $900/cab — about equal to the ocean freight). The equipment capex line
+  screens **2–4× above real-plant benchmarks** and is flagged RED for Phase-B recalibration.
+  Full review register on the [Market page](docs/market.html).
 
 ## Scope guardrails (confirm before Rev B)
 This sizes a **cab finishing** plant only. It **excludes**:
@@ -62,6 +68,9 @@ This repo serves Pages from `/docs` on the default branch.
    (a `.nojekyll` file is included so assets serve as-is).
 
 ## Roadmap
+- [ ] **Identify the anchor OEM customer** — the Phase-B threshold task (20k/yr presumes one OEM's whole cab program)
+- [ ] **CBP binding ruling** on kit classification (part vs. knock-down kit: 0↔25% duty swing) + importer-of-record / 3.75% offset structure
+- [ ] Recalibrate the equipment line against integrator budgetary quotes (screens 2–4× high vs. benchmarks)
 - [ ] Calibrate area-per-station and $/sf against TEG reference shop drawings
 - [ ] Replace work-content assumptions with an OEM cab BOM / time study
 - [ ] Integrator budgetary quotes for paint, BIW automation, conveyor

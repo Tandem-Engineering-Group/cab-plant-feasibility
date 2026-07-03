@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market &amp; Trade — Cab Plant</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 6px}
+  .chip2{font:inherit;font-family:ui-monospace,monospace;font-size:11.5px;cursor:pointer;padding:6px 10px;
+    border-radius:6px;border:1px solid var(--rule-strong);background:#fff;color:var(--ink)}
+  .chip2.on{background:var(--steel);color:#fff;border-color:var(--steel)}
+  .table-wrap{overflow-x:auto}
+  table.wide{min-width:680px}
+  .sharebar{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--rule-strong);margin:8px 0 4px;background:var(--chip)}
+  .sharebar i{display:block;height:100%;background:var(--steel)}
+  .sev{display:inline-block;font-family:ui-monospace,monospace;font-size:10px;font-weight:700;
+    padding:2px 8px;border-radius:4px;letter-spacing:.06em}
+  .sev.red{background:#F6E2E2;color:var(--red)}
+  .sev.amb{background:var(--amber-soft);color:#8a5a16}
+  .sev.grn{background:#E1EFE6;color:var(--green)}
+  .src{font-size:11px;color:var(--ink-soft);font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<nav class="bar"><div class="wrap"><div class="nav-row">
+  <div class="brand">TEG<span>·</span>CAB PLANT</div>
+  <div class="links">
+    <a href="index.html">Overview</a>
+    <a href="market.html" class="active">Market</a>
+    <a href="whitepaper.html">Sizing</a>
+    <a href="equipment.html">Equipment</a>
+    <a href="cost.html">Cost</a>
+    <a href="site-selection.html">Location</a>
+    <a href="freight.html">Freight</a>
+    <a href="site-plan.html">Site Plan</a>
+    <a href="simulation.html">Simulation</a>
+    <a href="vsm.html">VSM</a>
+  </div>
+</div></div></nav>
+
+<div class="wrap">
+  <div class="phead">
+    <div class="eyebrow" id="head-line">MARKET &amp; TRADE CONTEXT · RESEARCH BASIS JULY 2026 · NOT FOR CONSTRUCTION</div>
+    <h1>Market &amp; trade context</h1>
+    <p class="sub">Where 20,000 cabs a year sits in the US medium-duty market, who builds cabs today,
+      what import duty the kit strategy faces in the 2026 trade regime, how the program capex compares
+      to real plants — and the Rev A0 critical-review register. Reference data is a static planning-grade
+      snapshot (sources in <span class="mono">MARKET-RESEARCH.md</span>); the duty and share math is live
+      from the shared model.</p>
+  </div>
+
+  <div class="grid">
+    <aside class="panel">
+      <h2>Drivers</h2>
+      <div class="ctrls" id="ctrls"></div>
+      <div style="padding:0 16px 6px;font-size:11px;color:var(--ink-soft)" class="mono">Kit country of origin</div>
+      <div class="chips" id="orgchips" style="padding:0 16px 8px"></div>
+      <button class="reset" id="reset">Reset to baseline</button>
+    </aside>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="k">US Class 4–7 (2025)</div><div class="n"><span id="k-mkt">—</span><small> trucks</small></div></div>
+        <div class="kpi"><div class="k">Plant share of market</div><div class="n"><span id="k-share">—</span><small> %</small></div></div>
+        <div class="kpi"><div class="k">Duty on the kit</div><div class="n">$<span id="k-duty">—</span><small> /cab</small></div></div>
+        <div class="kpi"><div class="k">Landed kit</div><div class="n">$<span id="k-landed">—</span><small> /cab</small></div></div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">A.</span> Where this volume sits in the market</h2>
+        <p class="lead">US Class 4–7 retail sales ran 208–242k trucks/yr over 2022–2025. The study's
+          target volume is <b><span id="a-share">—</span>%</b> of the latest full-year market — the entire
+          medium-duty output of one mid-tier OEM, and exactly the nameplate capacity of Paccar's only
+          North-American medium-duty plant (Ste-Thérèse, QC, 20,000/yr). This is a real full-size plant,
+          not a niche line — it presumes winning one OEM's whole cab program.</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Year</th><th class="num">US Class 4–7 sales</th><th>Source</th></tr></thead>
+            <tbody id="mkt-body"></tbody></table>
+        </div>
+        <div class="sharebar" title="plant volume vs. 2025 market"><i id="a-bar"></i></div>
+        <p class="note">Demand context (mid-2026): the medium-duty market fell ~14% in 2025; ACT Research
+          sees recovery beginning in 2026 with some EPA-2027 regulation-driven stocking. Zero-emission
+          medium-duty is ~0.3% of new registrations and stalled — plan paint and trim for an ICE-dominant
+          mix through 2030. Forecast error bars are wide: NADA's early-2025 forecast overshot the actual
+          2025 market by ~19%.</p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">B.</span> Who builds medium-duty cabs today</h2>
+        <p class="lead">The customer landscape splits three ways: OEMs that build cabs in North America,
+          OEMs that import them, and contract builders doing exactly what this study proposes.</p>
+        <div class="table-wrap">
+          <table class="wide"><thead><tr><th>OEM / builder</th><th>Medium-duty cab source</th><th>Relevance</th></tr></thead>
+            <tbody>
+              <tr><td>Ford (≈30% share)</td><td>In-house — Ohio Assembly &amp; Kentucky Truck</td><td>Unlikely outsourcer</td></tr>
+              <tr><td>Freightliner / Daimler (≈21%)</td><td>In-house — Mount Holly, NC (~19k trucks/yr)</td><td>Benchmark plant at this exact scale</td></tr>
+              <tr><td>International (Traton)</td><td>Springfield, OH — <b>plant sold to Roshel; CV-series production ends Sept 2026</b></td><td>MD footprint in flux — potential demand for capacity</td></tr>
+              <tr><td>Isuzu (Class-4 leader)</td><td>Diesel N-series imported complete; gas/EV contract-built by Builtmore (Shyft) in Charlotte, MI; $280M own plant in SC from 2027</td><td>Proof the import-kit + US-finish model works — and that it graduates to an own plant</td></tr>
+              <tr><td>Hino (Toyota)</td><td>In-house — Mineral Wells, WV (cab production onshored 2019)</td><td>Merged with Fuso under ARCHION 2026; NA strategy in flux</td></tr>
+              <tr><td>Paccar (KW / Peterbilt MD)</td><td>In-house — Ste-Thérèse, QC (20k/yr); prior COE generation used imported DAF cab kits finished in Mexicali</td><td>Direct precedent for the imported-cab-kit model</td></tr>
+              <tr><td>Mack (Volvo)</td><td>Roanoke Valley, VA — final assembly of <b>purchased painted cabs</b> (~3–4k/yr)</td><td>Closest analog customer: an OEM that buys finished cabs today</td></tr>
+              <tr><td>GM / Chevrolet MD</td><td>Contract-built by International — <b>discontinued, ends Sept 2026</b></td><td>Displaced volume / cautionary tale</td></tr>
+            </tbody></table>
+        </div>
+        <p class="note">Contract precedents: Builtmore/Shyft has assembled &gt;100,000 Isuzu trucks in Michigan
+          since 2011; International built the Silverado MD for GM 2018–2026; Roshel is entering the same
+          contract space with the 2M-sf Springfield plant (existing paint booth); Fontaine Modification runs
+          10 OEM-adjacent paint/mod centers. The model is established — the open question is which OEM
+          anchors 20k cabs/yr of it. <b>Identifying the anchor customer is the Phase-B threshold task.</b></p>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">C.</span> Trade policy — duty on the imported kit</h2>
+        <p class="lead">Since Nov 2025, imported cab bodies (HTS 8707) are covered Section-232
+          medium/heavy-duty-vehicle parts. Duty depends on origin — select a scenario; the kit customs
+          value slider sets the base. Duty is pass-through material cost (outside
+          <a href="cost.html">conversion cost</a>) but it is the largest trade-policy lever on the
+          landed cab.</p>
+        <div class="table-wrap">
+          <table class="wide"><thead><tr><th>Origin scenario</th><th class="num">Rate</th>
+            <th class="num">Duty $/cab</th><th class="num">Adverse case</th><th class="num">Duty $M/yr</th></tr></thead>
+            <tbody id="duty-body"></tbody></table>
+        </div>
+        <p class="note" id="duty-note"></p>
+        <div class="flag">
+          <b>Three trade facts shape the whole concept.</b>
+          (1) The Oct-2025 proclamation's <b>knock-down-kit clause</b> was written to kill kit-import
+          tariff plays — whether a cab-only BIW kit is a "part" (dutiable at origin rate) or an
+          "equivalent parts compilation" (25%, no offsets) is a CBP-discretion call. Get a binding ruling
+          before committing to Mexico sourcing.
+          (2) US truck assemblers earn a <b>3.75%-of-US-assembled-vehicle-value offset</b> against parts
+          duty through 2030 — structuring the OEM customer as importer of record can absorb much of the
+          duty. A cab plant alone does not qualify.
+          (3) A US-finished cab from an Asian kit likely <b>fails USMCA origination</b>, which counts
+          against the OEM's 64→70% regional-value-content math from July 2027 — a commercial headwind
+          independent of the duty itself. FTZ entry gives deferral only (privileged foreign status is
+          mandatory; no inverted-tariff play, no drawback for US-market cabs).
+        </div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">D.</span> Capex reality check vs. real plants</h2>
+        <p class="lead">The model's program at the current inputs is <b>$<span id="d-prog">—</span>M</b> —
+          <b>$<span id="d-per">—</span> per cab of annual capacity</b>. Announced benchmarks below
+          (scope varies; announced $ often exclude land/tooling):</p>
+        <div class="table-wrap">
+          <table class="wide"><thead><tr><th>Program</th><th class="num">Capex $M</th>
+            <th class="num">Capacity /yr</th><th class="num">$ per unit-yr</th><th>Scope</th></tr></thead>
+            <tbody id="bench-body"></tbody></table>
+        </div>
+        <div class="flag">
+          <b>The equipment line is the outlier — flagged RED for Rev B.</b> Full greenfield truck plants
+          run ~$5.6k (Isuzu) to ~$17k (Nikola, Class 8 BEV) per unit-year of capacity; Kenworth's entire
+          Class-8 paint building was $140M; Mercedes' complete Sprinter body+paint+assembly plant was
+          ~$500M at 2–3× this volume and full-vehicle scope. Against those, the model's ~$307M
+          equipment &amp; automation line for a 20k/yr <i>cab-only</i> finishing plant reads 2–4× high —
+          likely from stacking OEM-grade automation assumptions onto low volume. Low volume genuinely
+          penalizes paint (minimum-scale e-coat/oven trains), so landing above the Isuzu/Hino band is
+          expected — but not at $26k/cab-yr. Do not re-baseline silently: recalibrate against integrator
+          budgetary quotes at the Phase-B gate.
+        </div>
+      </div>
+
+      <div class="block">
+        <h2><span class="num">E.</span> Rev A0 critical-review register</h2>
+        <p class="lead">Findings from the July-2026 review of this study (model, pages and assumptions),
+          each with a disposition. RED = threshold question for feasibility; AMBER = material, manage at
+          Phase B; GREEN = verified adequate for planning grade.</p>
+        <div class="table-wrap">
+          <table class="wide"><thead><tr><th>#</th><th>Finding</th><th class="num">Severity</th><th>Disposition</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><b>No anchor customer / demand basis.</b> 20k cabs/yr ≈ 10% of the US Class 4–7 market — one whole OEM program. The study sized a plant before establishing who buys the output.</td>
+                <td class="num"><span class="sev red">RED</span></td><td>Market context added (this page). Anchor-customer identification is the Phase-B threshold task.</td></tr>
+              <tr><td>2</td><td><b>Import duty ignored.</b> Kits are §232 MHDV parts: 0–54% by origin. At baseline the duty roughly equals inbound ocean freight; on adverse rulings it exceeds all freight combined.</td>
+                <td class="num"><span class="sev red">RED</span></td><td>Duty scenario now in the model (section C). CBP binding ruling + importer-of-record structure at Phase B.</td></tr>
+              <tr><td>3</td><td><b>Equipment capex 2–4× above benchmark.</b> $307M automation for 20k cabs/yr vs. $280M for Isuzu's entire 50k/yr truck plant.</td>
+                <td class="num"><span class="sev red">RED</span></td><td>Flagged (section D); recalibrate with integrator quotes at Phase B. Numbers intentionally not re-baselined.</td></tr>
+              <tr><td>4</td><td><b>Scope inconsistency.</b> Charter says "imported BIW kits → paint → trim," but the model carries a small-parts stamping shop ($20M) and a ~30-robot BIW weld shop — i.e., kits actually arrive as panels. Stamping locally contradicts importing kits.</td>
+                <td class="num"><span class="sev amb">AMBER</span></td><td>State kit content explicitly (panels vs. framed cab) and decide stamping in/out at the scope gate.</td></tr>
+              <tr><td>5</td><td><b>96% utilization, no OEE allowance.</b> 20,000/yr vs. 20,800 capacity leaves no downtime, changeover or scrap margin; real lines plan ~85%.</td>
+                <td class="num"><span class="sev amb">AMBER</span></td><td>Either raise design rate or set volume ≤ ~17.7k at 85% OEE. Decide with Richard before Rev B.</td></tr>
+              <tr><td>6</td><td><b>Michigan-only site screen is unjustified by the market.</b> Medium-duty assembly lives in NC, VA, WV, OH, SC, TX, QC and Mexico. If the anchor OEM is south-east, outbound freight flips the siting logic.</td>
+                <td class="num"><span class="sev amb">AMBER</span></td><td>Re-run the screen against the anchor customer's plant location once known.</td></tr>
+              <tr><td>7</td><td><b>Labor rate is non-union-only.</b> $45/hr matches non-union Michigan manufacturing (ECEC $45.42); UAW/OEM scale is $65–70/hr fully loaded — +~45% on the largest conversion-cost line.</td>
+                <td class="num"><span class="sev amb">AMBER</span></td><td>Carry a union-scale sensitivity on the cost page inputs (slider reaches $75).</td></tr>
+              <tr><td>8</td><td><b>Freight model gaps.</b> Ocean band is high for a Europe origin (~$2.0–2.6k/FEU transatlantic vs. $4–7k modeled); port→Midwest rail+dray (~$2.0–2.5k/FEU) is not an explicit line; Great Lakes winter reroute is uncosted.</td>
+                <td class="num"><span class="sev amb">AMBER</span></td><td>Refine per-routing door-to-door rates with a forwarder RFP at Phase B.</td></tr>
+              <tr><td>9</td><td><b>No cost of capital.</b> Conversion cost amortizes capex straight-line with no financing/return charge (disclosed on the cost page).</td>
+                <td class="num"><span class="sev amb">AMBER</span></td><td>Add WACC-based capital charge when the business case (not just conversion cost) is built.</td></tr>
+              <tr><td>10</td><td><b>Operating-cost inputs verified.</b> Energy $300/cab, maintenance 3%, overhead 3%, outbound $1,200/move, Asia ocean band — all inside mid-2026 benchmark ranges.</td>
+                <td class="num"><span class="sev grn">GREEN</span></td><td>Keep; label energy as low-volume-penalty inclusive. Sources in MARKET-RESEARCH.md.</td></tr>
+              <tr><td>11</td><td><b>Facility $/sf defensible.</b> Blended ~$485/sf all-in is high-side but justified by the paint-shop-grade central block (light-mfg all-in $150–300/sf; precision-grade $400–650/sf).</td>
+                <td class="num"><span class="sev grn">GREEN</span></td><td>Keep; calibrate against TEG reference drawings at Phase B as planned.</td></tr>
+            </tbody></table>
+        </div>
+      </div>
+
+      <p class="disc">Planning-grade market and trade screen, not investment advice and not for construction.
+        Market volumes, benchmark capex and tariff rates are static July-2026 research snapshots from public
+        sources (full citations in <span class="mono">MARKET-RESEARCH.md</span>) — several key figures sit
+        behind paywalls (Wards/ACT/FTR) or pending rulings (CBP kit classification, Korea MHDV coverage) and
+        carry explicit uncertainty flags. Re-verify all rates and volumes before customer-facing use; trade
+        policy has been moving monthly.</p>
+    </main>
+  </div>
+</div>
+
+<footer><div class="wrap">TEG · MARKET &amp; TRADE · REV A0 DRAFT · FOR REVIEW · NOT FOR CONSTRUCTION</div></footer>
+
+<script src="model.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const SPEC=[
+  ['vol','Annual volume','cabs',v=>MODEL.fmt(v)],
+  ['kitUsd','Kit customs value','$/kit',v=>MODEL.fmt(v)]
+];
+const RANGE={vol:[8000,40000,1000],kitUsd:[3000,12000,250]};
+$('ctrls').innerHTML=SPEC.map(s=>{const[id,lab,unit]=s,[mn,mx,st]=RANGE[id];
+  return `<div class="ctrl"><label>${lab} <span class="v"><span id="o-${id}"></span> ${unit}</span></label>
+   <input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${MODEL.defaults[id]}"></div>`;}).join('');
+let orgSel=MODEL.defaults.originId;
+function read(){const o={};SPEC.forEach(s=>o[s[0]]=+$(s[0]).value);o.originId=orgSel;return o;}
+
+const OSHORT={'usmca':'USMCA','japan-eu':'Japan/EU','korea':'Korea','mx-nonq':'MX non-qual.','china':'China'};
+
+function render(){
+  const inp=read(), m=MODEL.compute(inp), mk=m.market;
+  SPEC.forEach(s=>$('o-'+s[0]).textContent=s[3]($(s[0]).value));
+  $('head-line').textContent=`MARKET & TRADE · ${mk.sharePct.toFixed(1)}% OF US CLASS 4–7 · DUTY $${MODEL.fmt(mk.dutyPerCab)}/CAB (${mk.org.ratePct}%)`;
+
+  // origin chips
+  $('orgchips').innerHTML=MODEL.MARKET.duty.map(o=>
+    `<button class="chip2 ${o.id===orgSel?'on':''}" data-org="${o.id}">${OSHORT[o.id]}</button>`).join('');
+  document.querySelectorAll('[data-org]').forEach(b=>b.onclick=()=>{orgSel=b.dataset.org;render();});
+
+  // KPIs
+  $('k-mkt').textContent=MODEL.fmt(MODEL.MARKET.class47Ref);
+  $('k-share').textContent=mk.sharePct.toFixed(1);
+  $('k-duty').textContent=MODEL.fmt(mk.dutyPerCab);
+  $('k-landed').textContent=MODEL.fmt(mk.landedKit);
+
+  // A — market table + share bar
+  $('a-share').textContent=mk.sharePct.toFixed(1);
+  $('mkt-body').innerHTML=MODEL.MARKET.class47.map(r=>
+    `<tr><td>${r[0]}</td><td class="num">${MODEL.fmt(r[1])}</td><td class="src">${r[2]}</td></tr>`).join('');
+  $('a-bar').style.width=Math.min(100,mk.sharePct)+'%';
+
+  // C — duty scenarios
+  $('duty-body').innerHTML=MODEL.MARKET.duty.map(o=>{
+    const dc=m.d.kitUsd*o.ratePct/100, dr=m.d.kitUsd*o.riskPct/100;
+    return `<tr${o.id===orgSel?' class="subt"':''}><td>${o.name}
+        <div style="color:var(--ink-soft);font-size:11.5px;max-width:46ch">${o.note}</div></td>
+      <td class="num">${o.ratePct}%${o.riskPct!==o.ratePct?'–'+o.riskPct+'%':''}</td>
+      <td class="num">$${MODEL.fmt(dc)}</td>
+      <td class="num">${o.riskPct!==o.ratePct?'$'+MODEL.fmt(dr):'—'}</td>
+      <td class="num">$${MODEL.M1(dc*m.d.vol)} M</td></tr>`;}).join('');
+  $('duty-note').innerHTML=`At the <b>${mk.org.name}</b> scenario the kit lands at
+    <b>$${MODEL.fmt(mk.landedKit)}/cab</b> (kit $${MODEL.fmt(mk.kitUsd)} + duty
+    $${MODEL.fmt(mk.dutyPerCab)} + inbound freight $${MODEL.fmt(m.unit.inboundPerCab)}) —
+    duty ${mk.dutyPerCab>=m.unit.inboundPerCab?'≥':'<'} the ocean+rail freight itself and
+    $${MODEL.M1(mk.dutyYr)} M/yr at this volume. Kit customs value is an assumption
+    (no OEM BOM yet) — the slider sweeps $3–12k. §122 surcharge excluded: it does not stack on
+    §232-covered goods and lapses July 2026.`;
+
+  // D — capex benchmarks
+  $('d-prog').textContent=MODEL.M(m.cost.program);
+  $('d-per').textContent=MODEL.fmt(mk.programPerUnit);
+  const rows=MODEL.MARKET.bench.map(b=>{
+    const per=(b.capexM&&b.capacity)?b.capexM*1e6/b.capacity:null;
+    return `<tr><td>${b.name}<div class="src">${b.src}</div></td>
+      <td class="num">${b.capexM?'$'+MODEL.fmt(b.capexM):'n/pub'}</td>
+      <td class="num">${b.capacity?MODEL.fmt(b.capacity):'—'}</td>
+      <td class="num">${per?'$'+MODEL.fmt(per):'—'}</td>
+      <td style="color:var(--ink-soft);font-size:12px">${b.scope}</td></tr>`;}).join('');
+  $('bench-body').innerHTML=
+    `<tr class="subt"><td><b>THIS STUDY — model baseline</b></td>
+      <td class="num">$${MODEL.M(m.cost.program)}</td><td class="num">${MODEL.fmt(m.d.vol)}</td>
+      <td class="num">$${MODEL.fmt(mk.programPerUnit)}</td>
+      <td style="font-size:12px">Cab finishing only — no chassis line, no major stamping</td></tr>`+rows;
+}
+SPEC.forEach(s=>$(s[0]).addEventListener('input',render));
+$('reset').addEventListener('click',()=>{SPEC.forEach(s=>$(s[0]).value=MODEL.defaults[s[0]]);
+  orgSel=MODEL.defaults.originId;render();});
+render();
+</script>
+</body>
+</html>

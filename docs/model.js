@@ -34,7 +34,11 @@
     ohPct: 3.0,              // annual facility overhead (property/insurance/G&A), % of facility capex
     energyPerCab: 300,       // energy & utilities $/cab (paint-dominated)
     inboundId: "coastal-rail", // selected inbound routing (see FREIGHT)
-    outboundId: "otr"        // selected outbound mode (see FREIGHT)
+    outboundId: "otr",       // selected outbound mode (see FREIGHT)
+
+    // ---- market & trade assumptions (planning-grade, see market page) ----
+    kitUsd: 6000,            // assumed customs value of one imported BIW kit ($/cab — no OEM BOM yet)
+    originId: "japan-eu"     // kit country-of-origin duty scenario (see MARKET.duty)
   };
 
   // Building construction $/sf (2026 USD, Windsor/Detroit)
@@ -143,6 +147,57 @@
       { id:"dedicated", name:"Dedicated fleet / milk-run", mode:"Dedicated carrier on a fixed loop",
         perMoveX:1, suited:"JIT / in-sequence to one OEM plant", cost:3, jit:"Best", usdPerMove:1600,
         note:"Highest control for sequenced cab delivery; premium cost for guaranteed slots." }
+    ]
+  };
+
+  // ---- Market & trade reference data (Rev A0 research pass, retrieved 2026-07) ----
+  // Sources are named per row for the Phase-B verification list (see MARKET-RESEARCH.md).
+  // Static planning-grade snapshots — NOT live data; re-verify before customer use.
+  var MARKET = {
+    asOf: "July 2026",
+    // US Class 4–7 retail sales, units/yr  [year, units, source]
+    class47: [
+      [2022, 221834, "Wards Intelligence via Transport Topics"],
+      [2023, 240525, "ATD/NADA"],
+      [2024, 242025, "ATD/NADA"],
+      [2025, 208200, "ATD (−13.9% yr/yr; MD downturn)"]
+    ],
+    class47Ref: 208200,      // latest full year — basis for the market-share KPI
+
+    // Import-duty scenarios for the BIW kit by country of origin (mid-2026 status).
+    // §232 MHDV parts (25% base, Nov 2025) controls; HTS 8707 cabs are covered.
+    // ratePct = planning rate · riskPct = adverse-case rate carried as the band.
+    duty: [
+      { id:"usmca",    name:"Mexico / Canada — USMCA-qualifying part", ratePct:0,  riskPct:25,
+        note:"0% under HTS 9903.74.10 if the kit genuinely originates AND CBP treats it as a 'part' — the proclamation's knock-down-kit clause makes this a 0↔25% classification risk. Binding ruling required before committing." },
+      { id:"japan-eu", name:"Japan / EU", ratePct:15, riskPct:15,
+        note:"15% inclusive cap on §232 MHDV parts under the 2025 framework deals. Lowest-risk non-North-American option." },
+      { id:"korea",    name:"South Korea", ratePct:15, riskPct:29,
+        note:"Korea's Nov 2025 deal cut autos/parts to 15%, but MHDV-parts coverage is unverified — carry 15–29% until counsel confirms." },
+      { id:"mx-nonq",  name:"Mexico / Canada — non-qualifying", ratePct:29, riskPct:29,
+        note:"4% MFN + 25% §232 MHDV parts when the kit fails USMCA origination." },
+      { id:"china",    name:"China", ratePct:54, riskPct:54,
+        note:"4% MFN + 25% §232 + 25% §301. Effectively rules out China sourcing." }
+    ],
+
+    // Benchmark plant programs (announced $, scope varies — see notes)
+    bench: [
+      { name:"Isuzu — Piedmont, SC (SOP 2027)",         capexM:280,  capacity:50000,
+        scope:"Complete MD truck plant, 1.0M sf, gas/EV + diesel", src:"CCJ / SC Governor, 2025" },
+      { name:"Hino — Mineral Wells, WV (2019)",          capexM:140,  capacity:15000,
+        scope:"MD/HD assembly incl. cab production (1M sf retrofit)", src:"Assembly Mag / WV MetroNews, 2019" },
+      { name:"Paccar — Ste-Thérèse, QC (ref.)",          capexM:null, capacity:20000,
+        scope:"All Kenworth/Peterbilt NA medium-duty, 425k sf — same volume as this study", src:"Trucking Info / CCJ" },
+      { name:"Mercedes Sprinter — Charleston, SC (2018)",capexM:500,  capacity:40000,
+        scope:"Full van body + paint + assembly, 1.8M sf (2015–18 $)", src:"MBUSA, 2018" },
+      { name:"Nikola — Coolidge, AZ (2021)",             capexM:600,  capacity:35000,
+        scope:"Greenfield Class 8 BEV/FCEV, 1.0M sf, both phases", src:"Forbes, 2020" },
+      { name:"Mack MD — Roanoke Valley, VA (2020)",      capexM:13,   capacity:5000,
+        scope:"Trim/final assembly only — purchased painted cabs, leased bldg", src:"Virginia Business, 2020" },
+      { name:"Kenworth paint bldg — Chillicothe, OH (2023)", capexM:140, capacity:null,
+        scope:"Class 8 paint addition alone (+50% paint capacity, 120k sf)", src:"CCJ / FreightWaves" },
+      { name:"Scout Motors — Blythewood, SC (SOP 2027)", capexM:2000, capacity:200000,
+        scope:"Greenfield EV body + paint + assembly (excl. supplier park)", src:"Scout / SC, 2023" }
     ]
   };
 
@@ -293,6 +348,24 @@
       inboundPerCab:inboundPerCab, outboundPerCab:outboundPerCab
     };
 
+    // ---- market share & landed-kit economics (see market page) ----
+    // Duty applies to the kit's customs value — pass-through material, so it is
+    // OUTSIDE conversion cost, but it is the single largest trade-policy lever
+    // on the landed cab and belongs in the feasibility screen.
+    var org = MARKET.duty.filter(function (o){ return o.id === d.originId; })[0] || MARKET.duty[1];
+    var dutyPerCab     = d.kitUsd * org.ratePct / 100;
+    var dutyRiskPerCab = d.kitUsd * org.riskPct / 100;
+    var landedKit      = d.kitUsd + dutyPerCab + inboundPerCab;
+    var market = {
+      org: org, kitUsd: d.kitUsd,
+      dutyPerCab: dutyPerCab, dutyRiskPerCab: dutyRiskPerCab,
+      dutyYr: dutyPerCab * d.vol,
+      landedKit: landedKit,
+      landedRisk: d.kitUsd + dutyRiskPerCab + inboundPerCab,
+      sharePct: d.vol / MARKET.class47Ref * 100,
+      programPerUnit: d.vol > 0 ? program / d.vol : 0   // capex per unit of annual volume
+    };
+
     // ---- value-stream timing (for the VSM) ----
     var workDayHr  = d.net * d.shifts;                // productive hr / day
     var bufDays    = d.bufWk * 5;                     // inbound buffer (working days)
@@ -332,7 +405,7 @@
              equipTotal:equipTotal*1e6, program:program },
       equip:equip, equipSub:equipSub, equipLabel:EQUIP_LABEL, equipTotal:equipTotal,
       heads:heads, hcTotal:hcTotal, hcDirect:hcDirect, hcIndirect:hcTotal - hcDirect,
-      log:log, site:site, unit:unit, vsm:vsm, zones:zones
+      log:log, site:site, unit:unit, market:market, vsm:vsm, zones:zones
     };
   }
 
@@ -343,5 +416,5 @@
   var M1   = function (n){ return (n/1e6).toFixed(1); };
 
   root.MODEL = { defaults:defaults, compute:compute, DAYS:DAYS, BASE_JPH:BASE_JPH,
-                 RATE:RATE, FREIGHT:FREIGHT, fmt:fmt, ksf:ksf, M:M, M1:M1 };
+                 RATE:RATE, FREIGHT:FREIGHT, MARKET:MARKET, fmt:fmt, ksf:ksf, M:M, M1:M1 };
 })(window);
